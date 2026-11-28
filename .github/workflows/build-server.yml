@@ -424,6 +424,7 @@ jobs:
           --snapshot "$RUNNER_TEMP/db-snapshot"
           --mandatory "$MANDATORY"
           --optional "$OPTIONAL"
+          --export-players "$RUNNER_TEMP/players"
 
       # Database snapshot (ADR 0009), made by the smoke test from this exact
       # artifact before any server ran, and validated by both rounds.
@@ -434,6 +435,14 @@ jobs:
           path: ${{ runner.temp }}/db-snapshot
           retention-days: 90
           compression-level: 6
+
+      # Player data of round B, restored on the other platform (restore-on-* jobs).
+      - name: Upload player data
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: players-${{ needs.plan.outputs.build-key }}
+          path: ${{ runner.temp }}/players
+          retention-days: 7
 
       - name: Upload smoke-test logs
         if: always()
@@ -642,7 +651,8 @@ jobs:
             --work "$RUNNER_TEMP/instance" \
             --snapshot "$RUNNER_TEMP/db-snapshot" \
             --mandatory "$MANDATORY" \
-            --optional "$OPTIONAL"
+            --optional "$OPTIONAL" \
+            --export-players "$RUNNER_TEMP/players"
 
       - name: Upload database snapshot
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -652,11 +662,184 @@ jobs:
           retention-days: 90
           compression-level: 6
 
+      # Player data of round B, restored on the other platform (restore-on-* jobs).
+      - name: Upload player data
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: players-${{ needs.plan.outputs.build-key-linux }}
+          path: ${{ runner.temp }}/players
+          retention-days: 7
+
       - name: Upload smoke-test logs
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: smoke-logs-${{ needs.plan.outputs.build-key-linux }}
+          path: ${{ runner.temp }}/instance/logs
+          retention-days: 14
+
+  # Cross-platform restore (ADR 0031): each platform's realm takes the player
+  # data the other platform's smoke test exported, as a handoff or an import
+  # between a Windows PC and a Steam Deck does. Catches what only differs
+  # between them (table name case, line endings, paths in rows). Not required
+  # by publish: a failure is a bug to fix, not a reason to hold a build back.
+  restore-on-linux:
+    name: Restore Windows player data on Linux (Arch)
+    needs: [plan, smoke-test, smoke-test-linux]
+    if: ${{ !cancelled() && needs.smoke-test.result == 'success' && needs.smoke-test-linux.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    container: archlinux:base
+    steps:
+      - name: Tools
+        run: pacman -Syu --noconfirm --needed nodejs curl xz zstd binutils tar unzip git
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Download server artifact
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ${{ needs.plan.outputs.artifact-linux }}
+          path: ${{ runner.temp }}/server
+          run-id: ${{ needs.plan.outputs.reuse-run-id-linux || github.run_id }}
+          github-token: ${{ github.token }}
+
+      - name: Download this run's Linux database snapshot
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: db-snapshot-${{ needs.plan.outputs.build-key-linux }}
+          path: ${{ runner.temp }}/db-snapshot
+
+      - name: Download the Windows player data
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: players-${{ needs.plan.outputs.build-key }}
+          path: ${{ runner.temp }}/players
+
+      - name: Read component and data versions
+        id: versions
+        env:
+          DB_MANIFEST: ${{ needs.plan.outputs.database-manifest }}
+          CLIENT_MANIFEST: ${{ needs.plan.outputs.client-manifest }}
+        run: |
+          read_json() { node -p "require('./' + process.env.$1).$2"; }
+          echo "mysql=$(read_json DB_MANIFEST version)-$(read_json DB_MANIFEST 'platforms["linux-x86_64"].sha256')" >> "$GITHUB_OUTPUT"
+          echo "data=$(read_json CLIENT_MANIFEST serverData.version)" >> "$GITHUB_OUTPUT"
+
+      # Filled by smoke-test-linux (same key): restored only, never fetched here.
+      - name: Restore MySQL server and server data
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            /opt/mysql
+            /opt/serverdata
+          key: smoke-linux-mysql-${{ steps.versions.outputs.mysql }}-data-${{ steps.versions.outputs.data }}
+          fail-on-cache-miss: true
+
+      - name: Restore and play (modules on)
+        env:
+          MANDATORY: ${{ needs.plan.outputs.mandatory }}
+          OPTIONAL: ${{ needs.plan.outputs.optional }}
+          DB_MANIFEST: ${{ needs.plan.outputs.database-manifest }}
+        run: |
+          set -euo pipefail
+          chmod +x "$RUNNER_TEMP"/server/dist/{worldserver,authserver,dbimport}
+          node tools/ci/smoke-test.mjs \
+            --staging "$RUNNER_TEMP/server" \
+            --mysql /opt/mysql \
+            --mysql-manifest "$DB_MANIFEST" \
+            --data /opt/serverdata \
+            --work "$RUNNER_TEMP/instance" \
+            --snapshot "$RUNNER_TEMP/db-snapshot" \
+            --mandatory "$MANDATORY" \
+            --optional "$OPTIONAL" \
+            --import-players "$RUNNER_TEMP/players"
+
+      - name: Upload logs
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: restore-logs-${{ needs.plan.outputs.build-key-linux }}
+          path: ${{ runner.temp }}/instance/logs
+          retention-days: 14
+
+  restore-on-windows:
+    name: Restore Linux player data on Windows
+    needs: [plan, smoke-test, smoke-test-linux]
+    if: ${{ !cancelled() && needs.smoke-test.result == 'success' && needs.smoke-test-linux.result == 'success' }}
+    runs-on: windows-2022
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+
+      - name: Download server artifact
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ${{ needs.plan.outputs.artifact }}
+          path: ${{ runner.temp }}/server
+          run-id: ${{ needs.plan.outputs.reuse-run-id || github.run_id }}
+          github-token: ${{ github.token }}
+
+      - name: Download this run's Windows database snapshot
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: db-snapshot-${{ needs.plan.outputs.build-key }}
+          path: ${{ runner.temp }}/db-snapshot
+
+      - name: Download the Linux player data
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: players-${{ needs.plan.outputs.build-key-linux }}
+          path: ${{ runner.temp }}/players
+
+      - name: Read component and data versions
+        id: versions
+        shell: bash
+        env:
+          DB_MANIFEST: ${{ needs.plan.outputs.database-manifest }}
+          CLIENT_MANIFEST: ${{ needs.plan.outputs.client-manifest }}
+        run: |
+          read_json() { node -p "require('./' + process.env.$1).$2"; }
+          echo "mysql=$(read_json DB_MANIFEST version)-$(read_json DB_MANIFEST 'platforms["windows-x86_64"].sha256')" >> "$GITHUB_OUTPUT"
+          echo "data=$(read_json CLIENT_MANIFEST serverData.version)" >> "$GITHUB_OUTPUT"
+
+      # Filled by smoke-test (same key): restored only, never fetched here.
+      - name: Restore MySQL server and server data
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            C:\tools\mysql\current
+            C:\serverdata
+          key: smoke-mysql-${{ steps.versions.outputs.mysql }}-data-${{ steps.versions.outputs.data }}
+          fail-on-cache-miss: true
+
+      - name: Restore and play (modules on)
+        shell: bash
+        env:
+          MANDATORY: ${{ needs.plan.outputs.mandatory }}
+          OPTIONAL: ${{ needs.plan.outputs.optional }}
+          DB_MANIFEST: ${{ needs.plan.outputs.database-manifest }}
+        run: >
+          node tools/ci/smoke-test.mjs
+          --staging "$RUNNER_TEMP/server"
+          --mysql "C:/tools/mysql/current"
+          --mysql-manifest "$DB_MANIFEST"
+          --data "C:/serverdata"
+          --work "$RUNNER_TEMP/instance"
+          --snapshot "$RUNNER_TEMP/db-snapshot"
+          --mandatory "$MANDATORY"
+          --optional "$OPTIONAL"
+          --import-players "$RUNNER_TEMP/players"
+
+      - name: Upload logs
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: restore-logs-${{ needs.plan.outputs.build-key }}
           path: ${{ runner.temp }}/instance/logs
           retention-days: 14
 

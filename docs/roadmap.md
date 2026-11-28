@@ -177,13 +177,13 @@ that an emulator is data + a driver.
 
 - [x] ADR 0031 (proposed): platform `linux-x86_64`, source key, Proton client
 - [x] Deck checks: system libraries, MySQL minimal tarball, file systems, Proton (SteamOS 3.9.5)
-- [ ] CI: Linux server build + Arch container smoke test, `sourceKey`, index entries (written, first run pending)
+- [x] CI: Linux server build + Arch container smoke test, `sourceKey`, index entries (first green run 2026-11-28)
 - [x] Engine: `.tar.xz` (links as hard links, Unix modes, also from release ZIPs), MySQL `extras` from Debian packages, executable suffix rule, other-platform builds and snapshots refused, source key in records, exports and handoff
 - [x] Runtime and launcher: process groups, `/proc` ports, logind inhibitor, data root, orphaned servers, sync folders
 - [x] Servers bundle OpenSSL 3 + its legacy provider (Arch is on OpenSSL 4)
 - [x] Client through Proton (`proton run`, newest Proton first, else `wine`), game exit watched in `/proc` (to verify on the Deck)
 - [ ] Client as a Steam shortcut (with the controller work)
-- [x] AppImage + updater in `release-app.yml` (`linux-x86_64` feed entry), test AppImage from a CI run on demand (first build pending)
-- [ ] Cross-platform restore in CI (Windows dump into the Linux smoke test)
+- [x] AppImage + updater in `release-app.yml` (`linux-x86_64` feed entry), test AppImage from a CI run on demand (first build 2026-11-28)
+- [ ] Cross-platform restore in CI: `restore-on-linux` / `restore-on-windows` replay the other platform's round B player data (written, first run pending)
 - [ ] Handoff Windows <-> Deck verified (Syncthing folder)
 - [ ] Later: action bars per computer, controller (ConsolePortLK + Steam Input)

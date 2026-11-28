@@ -18,15 +18,24 @@
 //   as a player would see it: a real logon on authserver (SRP6 challenge,
 //   proof, realm list naming the world port, realm online), random bots in
 //   the world, and AHBot auctions in the auction house.
+// --export-players <dir>: after round B, the player databases are dumped as
+//   the launcher's backups are (`players.sql`), with `players.json` (platform,
+//   smoke account, AHBot owner, row counts).
+// --import-players <dir> (ADR 0031, cross-platform restore): instead of the
+//   snapshot build and rounds A/B, round C restores the existing --snapshot,
+//   installs every module, then restores a dump exported on the *other*
+//   platform as the launcher restores one from another computer (player
+//   databases dropped and replayed one by one, realm tables kept, dbimport),
+//   and checks the same things as round B with the imported account.
 //
 // Usage: node tools/ci/smoke-test.mjs --staging <dir> --mysql <dir> --data <dir> --work <dir>
 //        [--snapshot <dir>] [--mysql-manifest <component.json>]
 //        [--mandatory mod-a,mod-b] [--optional mod-c,mod-d] [--timeout-min 25]
-//        [--live-min 10]
+//        [--live-min 10] [--export-players <dir> | --import-players <dir>]
 
 import { spawn, spawnSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
-import { appendFileSync, copyFileSync, cpSync, createWriteStream, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { appendFileSync, closeSync, copyFileSync, cpSync, createWriteStream, existsSync, mkdirSync, openSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { createConnection } from "node:net";
 import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -182,6 +191,7 @@ const exe = Object.fromEntries(
 const mysqld = join(mysqlRoot, "bin", "mysqld" + suffix);
 const mysqlCli = join(mysqlRoot, "bin", "mysql" + suffix);
 const mysqladmin = join(mysqlRoot, "bin", "mysqladmin" + suffix);
+const mysqldump = join(mysqlRoot, "bin", "mysqldump" + suffix);
 if (!existsSync(mysqld)) fail(`mysqld${suffix} not found under ${mysqlRoot}`);
 const dataDir = findDir(resolve(args.data), "dbc");
 if (!dataDir) fail("server data (dbc/maps/...) not found");
@@ -436,16 +446,117 @@ function prepareAhBot() {
   );
   setConf(confFile("modules/mod_ahbot.conf"), { "AuctionHouseBot.Account": account, "AuctionHouseBot.GUID": guid });
   note(`✅ AHBot owner: account ${account}, character ${guid}`);
+  ahbotOwner = { account, guid };
   return guid;
+}
+let ahbotOwner = null;
+
+// ------------------------------------------------------------------ cross-platform
+// Player databases, as the launcher reads them from the catalog: the
+// emulator's and the mandatory modules' extra databases with `playerData`.
+const playerDatabases = (() => {
+  const read = (path) => JSON.parse(readFileSync(path, "utf8"));
+  const all = [...read(join(emulatorDir, "emulator.json")).databases];
+  for (const id of mandatory) {
+    const manifest = join(emulatorDir, "modules", `${id}.json`);
+    if (existsSync(manifest)) all.push(...(read(manifest).extraDatabases ?? []));
+  }
+  return all.filter((db) => db.playerData).map((db) => db.name);
+})();
+const rowCounts = () => ({
+  accounts: Number(sql("SELECT COUNT(*) FROM acore_auth.account")),
+  characters: Number(sql("SELECT COUNT(*) FROM acore_characters.characters")),
+});
+const dump = (name, argv) => {
+  const result = runSync(name, mysqldump, mysqlArgs(...argv), work);
+  if (result.status !== 0) fail(`mysqldump (${name}) exited with ${result.status} (see ${name}.log)`);
+};
+/** Replays the part of `file` for `database` (`mysql --one-database`, like the launcher's per-database restore). */
+const replay = (name, file, database) => {
+  const input = openSync(file, "r");
+  try {
+    const result = spawnSync(mysqlCli, mysqlArgs("--default-character-set=utf8mb4", "--one-database", database), {
+      stdio: [input, "pipe", "pipe"],
+      encoding: "utf8",
+      maxBuffer: 64 * 1024 * 1024,
+      windowsHide: true,
+    });
+    writeFileSync(join(logs, `${name}.log`), (result.stdout ?? "") + (result.stderr ?? ""), { flag: "a" });
+    if (result.status !== 0) fail(`replay of ${database} (${name}) exited with ${result.status}: ${result.stderr}`);
+  } finally {
+    closeSync(input);
+  }
+};
+
+/** After round B (servers stopped): the player databases, dumped with the launcher's backup options. */
+function exportPlayers(dir) {
+  note("\n### Export player data");
+  mkdirSync(dir, { recursive: true });
+  dump("export-players", [
+    "--single-transaction",
+    "--routines",
+    "--triggers",
+    "--events",
+    "--hex-blob",
+    "--set-gtid-purged=OFF",
+    "--default-character-set=utf8mb4",
+    `--result-file=${join(dir, "players.sql")}`,
+    "--databases",
+    ...playerDatabases,
+  ]);
+  // The password is the random one of this run's throwaway account (CI server only).
+  const players = { format: 1, platform, databases: playerDatabases, user: SMOKE_USER, pass: SMOKE_PASS, ahbot: ahbotOwner, counts: rowCounts() };
+  writeFileSync(join(dir, "players.json"), JSON.stringify(players, null, 2) + "\n");
+  const size = statSync(join(dir, "players.sql")).size;
+  note(`✅ ${playerDatabases.join(", ")} dumped on ${platform}: ${(size / 1048576).toFixed(1)} MB, ${players.counts.accounts} accounts, ${players.counts.characters} characters`);
+}
+
+/** Round C: a realm of this platform takes the player data of the other one. */
+async function importPlayers(dir) {
+  const players = JSON.parse(readFileSync(join(dir, "players.json"), "utf8"));
+  const label = "C-import";
+  note(`\n### Round ${label}: player data from ${players.platform} on ${platform}`);
+  if (players.platform === platform) fail(`the player data comes from ${platform} itself: not a cross-platform restore`);
+  const all = [...mandatory, ...optional];
+  // A realm with every module, installed from this platform's snapshot.
+  toggle(true);
+  placeOptionalSql(all);
+  dbimport(`${label}-install`, all);
+  // ADR 0026: the realm's own tables survive the restore.
+  const realmTables = join(work, "realm-tables.sql");
+  dump(`${label}-realm-tables`, ["--skip-triggers", "--hex-blob", "--set-gtid-purged=OFF", "--default-character-set=utf8mb4", `--result-file=${realmTables}`, "acore_auth", "realmlist"]);
+  const started = Date.now();
+  for (const database of players.databases) {
+    sql(`DROP DATABASE IF EXISTS ${database}`);
+    sql(`CREATE DATABASE ${database} DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci`);
+    replay(`${label}-replay`, join(dir, "players.sql"), database);
+  }
+  replay(`${label}-realm-tables`, realmTables, "acore_auth");
+  note(`✅ ${players.databases.join(", ")} replayed in ${Math.round((Date.now() - started) / 1000)} s`);
+  const counts = rowCounts();
+  if (counts.accounts !== players.counts.accounts || counts.characters !== players.counts.characters) {
+    fail(`restored ${JSON.stringify(counts)}, exported ${JSON.stringify(players.counts)}`);
+  }
+  note(`✅ ${counts.accounts} accounts and ${counts.characters} characters restored`);
+  // The restored databases are already up to date: dbimport only checks.
+  dbimport(label, all);
+  let ahbotGuid = null;
+  if (players.ahbot && optional.includes("mod-ah-bot")) {
+    const name = sql(`SELECT name FROM acore_characters.characters WHERE guid = ${players.ahbot.guid} AND account = ${players.ahbot.account}`);
+    if (name !== "Auctioneer") fail(`the AHBot owner (character ${players.ahbot.guid}) was not restored`);
+    setConf(confFile("modules/mod_ahbot.conf"), { "AuctionHouseBot.Account": players.ahbot.account, "AuctionHouseBot.GUID": players.ahbot.guid });
+    ahbotGuid = players.ahbot.guid;
+  }
+  await runServers(label, { user: players.user, pass: players.pass, ahbotGuid });
 }
 
 /** A real logon, then the realm list: the realm must point at the world port and be online. */
-async function checkLogin(label) {
+async function checkLogin(label, user, pass) {
   const started = Date.now();
   let last;
   while (Date.now() - started < 120_000) {
     try {
-      const realms = await login({ port: 3724, user: SMOKE_USER, pass: SMOKE_PASS });
+      const realms = await login({ port: 3724, user, pass });
       last = JSON.stringify(realms);
       const realm = realms.find((r) => r.address.endsWith(":8085"));
       if (realm && !realm.offline) {
@@ -522,7 +633,11 @@ async function round(label, allowed, enabled, maxImportSeconds = Infinity, live 
     createAccount(SMOKE_USER, SMOKE_PASS);
     if (enabled && optional.includes("mod-ah-bot")) ahbotGuid = prepareAhBot();
   }
+  await runServers(label, live ? { user: SMOKE_USER, pass: SMOKE_PASS, ahbotGuid } : null);
+}
 
+/** Starts both servers, runs the checks (`live`: logon with its account, bots, AHBot), stops them. */
+async function runServers(label, live) {
   const auth = startProcess(`authserver-${label}`, exe.authserver, ["-c", confFile("authserver.conf")], work);
   children.push(auth);
   await waitReady(`authserver (${label})`, auth, 3724);
@@ -537,8 +652,8 @@ async function round(label, allowed, enabled, maxImportSeconds = Infinity, live 
     note(`✅ worldserver (${label}) loaded the bundled OpenSSL legacy provider`);
   }
   if (live) {
-    await checkLogin(label);
-    await checkLive(label, world, ahbotGuid);
+    await checkLogin(label, live.user, live.pass);
+    await checkLive(label, world, live.ahbotGuid);
   } else {
     await sleep(20_000); // let bots and modules run for a moment
   }
@@ -556,12 +671,26 @@ async function round(label, allowed, enabled, maxImportSeconds = Infinity, live 
 
 try {
   selfTest();
-  await makeSnapshot();
-  await restoreSnapshot();
-  // On the restored snapshot, dbimport only checks: seconds, not minutes.
-  await round("A-modules-off", baseModules, false, 120);
-  await round("B-modules-on", [...mandatory, ...optional], true, Infinity, true);
-  note("\n✅ Smoke test passed");
+  if (args["import-players"]) {
+    if (!existsSync(join(snapshotDir, "snapshot.json"))) fail(`--import-players needs this build's snapshot in ${snapshotDir}`);
+    // Same rule as the launcher (ADR 0009): a snapshot of this build and platform only.
+    const snapshot = JSON.parse(readFileSync(join(snapshotDir, "snapshot.json"), "utf8"));
+    const buildKey = JSON.parse(readFileSync(join(staging, "build-info.json"), "utf8")).buildKey;
+    if (snapshot.platform !== platform || snapshot.buildKey !== buildKey) {
+      fail(`snapshot of ${snapshot.platform} build ${snapshot.buildKey}, server is ${platform} build ${buildKey}`);
+    }
+    await restoreSnapshot();
+    await importPlayers(resolve(args["import-players"]));
+    note("\n✅ Cross-platform restore passed");
+  } else {
+    await makeSnapshot();
+    await restoreSnapshot();
+    // On the restored snapshot, dbimport only checks: seconds, not minutes.
+    await round("A-modules-off", baseModules, false, 120);
+    await round("B-modules-on", [...mandatory, ...optional], true, Infinity, true);
+    if (args["export-players"]) exportPlayers(resolve(args["export-players"]));
+    note("\n✅ Smoke test passed");
+  }
 } finally {
   await stopServers();
   await stopMysql();
