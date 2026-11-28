@@ -1,6 +1,6 @@
 # RealmKeeper: FAQ and troubleshooting
 
-[Version française](faq.fr.md)
+[Version française](faq.fr.md) · [Deutsche Version](faq.de.md) · [Versión en español](faq.es.md)
 
 Every error message in the launcher has a **Help** link to the matching
 section below. If nothing here helps, use **Report a problem** at the bottom
@@ -44,7 +44,7 @@ report. Your personal folders are hidden in it.
 - **"No game found in this folder"**: choose the folder that contains
   `Wow.exe`, not its `Data` folder or a shortcut. The launcher also looks
   for the game on this computer by itself and offers what it finds
-  (**Use this one**).
+  (**Use this client**).
 - **"This game is build …"**: each realm needs one exact client version
   (3.3.5a is build 12340). Other builds cannot connect.
 - **"The launcher cannot write in this game folder"**: games under
@@ -235,14 +235,16 @@ step. Each step is recorded, so nothing is lost when one stops.
 <a id="database"></a>
 ## Advanced: the realm's database
 
-- Each realm has its own MySQL server. It runs only while the realm's
-  servers are started: start them before you connect.
-- To open it with a tool such as HeidiSQL or MySQL Workbench, look in the
-  realm's folder, `<data root>\instances\<realm>\` (the data root is
-  `%LOCALAPPDATA%\RealmKeeperData` unless you picked another folder):
-  - host `127.0.0.1`, port = `dbPort` in `instance.json`;
-  - user and password = `dbUser` and `dbPassword` in `secrets.json`.
-- Click **Back up now** first and change only what you understand. Before
+- Each realm has its own MySQL server, which runs with the realm's
+  servers. To open the databases without the game, use the **Start**
+  button (▶) on the database line of **Servers** (Home tab): only MySQL
+  starts. Stop it the same way; changes to the realm wait until it is
+  stopped.
+- The **Connection** button (plug) on the same line gives the host, port,
+  user and password to enter in a tool such as HeidiSQL or MySQL
+  Workbench. MySQL only listens on this computer.
+- Change nothing while the game servers run: start only the database.
+  Click **Back up now** first and change only what you understand. Before
   each start the launcher rewrites a few things itself: the realm list,
   the NPCs of the modules and the module settings kept in tables.
 

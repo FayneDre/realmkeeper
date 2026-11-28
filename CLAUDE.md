@@ -330,7 +330,7 @@ reduced in-game settings) unless the user asks.
 │                            zip-zstd.mjs (release archives), app-release.mjs (launcher release),
 │                            package-pandaria.mjs (MoP prototype artifact), fetch-mysql.ps1/.sh,
 │                            bundle-libs.sh (Linux servers' libraries in lib/, ADR 0031)
-├─ docs/                     architecture.md, roadmap.md, decisions/ (ADRs), faq.md + faq.fr.md
+├─ docs/                     architecture.md, roadmap.md, decisions/ (ADRs), faq.md + faq.{fr,de,es}.md
 │                            (player help, anchors linked from the UI errors)
 ├─ .claude/
 │  ├─ settings.json          shared permissions + hooks, co-author attribution off

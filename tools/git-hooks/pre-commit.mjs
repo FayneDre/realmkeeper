@@ -44,7 +44,7 @@ const run = (label, command, args) => {
   }
 };
 if (staged.some((f) => f.startsWith("catalog/"))) run("catalog validation", process.execPath, ["tools/validate-catalog.mjs"]);
-if (staged.some((f) => f.includes("i18n/locales/"))) run("i18n check", process.execPath, ["tools/check-i18n.mjs"]);
+if (staged.some((f) => f.includes("i18n/locales/") || /^docs\/faq(\.\w+)?\.md$/.test(f))) run("i18n check", process.execPath, ["tools/check-i18n.mjs"]);
 if (staged.some((f) => f.endsWith(".rs"))) run("cargo fmt --check", existsSync(cargo) ? cargo : "cargo", ["fmt", "--all", "--", "--check"]);
 
 process.exit(failed ? 1 : 0);

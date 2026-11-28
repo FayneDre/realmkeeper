@@ -1,6 +1,6 @@
 # RealmKeeper : FAQ et dépannage
 
-[English version](faq.md)
+[English version](faq.md) · [Deutsche Version](faq.de.md) · [Versión en español](faq.es.md)
 
 Chaque message d'erreur du launcher a un lien **Aide** vers la section
 correspondante ci-dessous. Si rien ici ne t'aide, utilise **Signaler un
@@ -45,7 +45,7 @@ et colle-le dans le signalement : tes dossiers personnels y sont masqués.
 - **« Aucun jeu trouvé dans ce dossier »** : choisis le dossier qui contient
   `Wow.exe`, pas son dossier `Data` ni un raccourci. Le launcher cherche
   aussi le jeu tout seul sur ce PC et propose ce qu'il trouve (**Utiliser
-  celui-ci**).
+  ce client**).
 - **« Ce jeu est en build … »** : chaque royaume demande une version exacte
   du client (la 3.3.5a est le build 12340). Les autres builds ne peuvent pas
   se connecter.
@@ -259,16 +259,17 @@ n'est perdu quand l'une s'arrête.
 <a id="database"></a>
 ## Avancé : la base de données du royaume
 
-- Chaque royaume a son propre serveur MySQL. Il ne tourne que lorsque les
-  serveurs du royaume sont démarrés : démarre-les avant de te connecter.
-- Pour l'ouvrir avec un outil comme HeidiSQL ou MySQL Workbench, regarde
-  dans le dossier du royaume, `<dossier de données>\instances\<royaume>\`
-  (le dossier de données est `%LOCALAPPDATA%\RealmKeeperData`, sauf si tu
-  en as choisi un autre) :
-  - hôte `127.0.0.1`, port = `dbPort` dans `instance.json` ;
-  - utilisateur et mot de passe = `dbUser` et `dbPassword` dans
-    `secrets.json`.
-- Clique d'abord sur **Sauvegarder maintenant** et ne change que ce que tu
+- Chaque royaume a son propre serveur MySQL, qui tourne avec les serveurs
+  du royaume. Pour ouvrir les bases sans le jeu, utilise le bouton
+  **Démarrer** (▶) sur la ligne de la base de données dans **Serveurs**
+  (onglet Accueil) : seul MySQL démarre. Arrête-le de la même façon ; les
+  changements du royaume attendent qu'il soit arrêté.
+- Le bouton **Connexion** (prise) sur la même ligne donne l'hôte, le port,
+  l'utilisateur et le mot de passe à saisir dans un outil comme HeidiSQL ou
+  MySQL Workbench. MySQL n'écoute que sur cet ordinateur.
+- Ne modifie rien pendant que les serveurs du jeu tournent : démarre
+  seulement la base de données.
+  Clique d'abord sur **Sauvegarder maintenant** et ne change que ce que tu
   comprends. Avant chaque démarrage, le launcher réécrit lui-même quelques
   éléments : la liste des royaumes, les PNJ des modules et les réglages de
   modules gardés dans des tables.

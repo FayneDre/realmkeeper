@@ -56,7 +56,8 @@
   ];
   const FAQ_URL = "https://github.com/FayneDre/realmkeeper/blob/main/docs/";
   const section = $derived(FAQ_SECTIONS.find(([pattern]) => pattern.test(error.code))?.[1] ?? "other");
-  const helpUrl = $derived(`${FAQ_URL}${i18n.locale === "fr" ? "faq.fr.md" : "faq.md"}#${section}`);
+  // One FAQ per launcher language (docs/faq.<locale>.md), English without suffix.
+  const helpUrl = $derived(`${FAQ_URL}${i18n.locale === "en" ? "faq.md" : `faq.${i18n.locale}.md`}#${section}`);
 </script>
 
 <div class="error-box" class:compact role={compact ? undefined : "alert"}>

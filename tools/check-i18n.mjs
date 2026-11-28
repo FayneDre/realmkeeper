@@ -32,6 +32,23 @@ for (const file of readdirSync(dir).filter((f) => f.endsWith(".json") && f !== "
   }
 }
 
+// The Help link of every error opens docs/faq.<locale>.md#<section> (ErrorBox.svelte):
+// each locale has its FAQ with the same section anchors as faq.md.
+const docs = join(dir, "..", "..", "..", "..", "..", "docs");
+const anchors = (file) => [...readFileSync(join(docs, file), "utf8").matchAll(/<a id="([\w-]+)"><\/a>/g)].map((m) => m[1]).join(",");
+const referenceAnchors = anchors("faq.md");
+for (const file of readdirSync(dir).filter((f) => f.endsWith(".json") && f !== "en.json")) {
+  const faq = `faq.${file.replace(/\.json$/, "")}.md`;
+  let found;
+  try {
+    found = anchors(faq);
+  } catch {
+    report(`docs/${faq} is missing (the Help links of that language open it)`);
+    continue;
+  }
+  if (found !== referenceAnchors) report(`docs/${faq}: sections ${found} differ from faq.md (${referenceAnchors})`);
+}
+
 if (problems > 0) {
   console.error(`\n${problems} i18n problem(s).`);
   process.exit(1);

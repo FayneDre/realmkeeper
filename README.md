@@ -66,7 +66,7 @@ You need:
   never downloads or shares the game client.
 
 Questions and problems: see the [FAQ and troubleshooting](docs/faq.md)
-([français](docs/faq.fr.md)); every error message in the launcher links to
+([français](docs/faq.fr.md), [Deutsch](docs/faq.de.md), [español](docs/faq.es.md)); every error message in the launcher links to
 the matching section.
 
 ## Supported games and modules
