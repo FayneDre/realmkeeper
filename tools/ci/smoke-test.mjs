@@ -459,7 +459,7 @@ const playerDatabases = (() => {
   const all = [...read(join(emulatorDir, "emulator.json")).databases];
   for (const id of mandatory) {
     const manifest = join(emulatorDir, "modules", `${id}.json`);
-    if (existsSync(manifest)) all.push(...(read(manifest).extraDatabases ?? []));
+    if (existsSync(manifest)) all.push(...(read(manifest).database?.extraDatabases ?? []));
   }
   return all.filter((db) => db.playerData).map((db) => db.name);
 })();
