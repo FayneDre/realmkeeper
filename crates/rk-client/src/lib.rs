@@ -18,9 +18,11 @@
 
 #![forbid(unsafe_code)]
 
+pub mod binvdf;
 mod files;
 mod find;
 mod runner;
+pub mod steam;
 mod version;
 
 use std::path::{Path, PathBuf};

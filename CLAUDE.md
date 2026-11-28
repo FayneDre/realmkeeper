@@ -281,6 +281,10 @@ Update this table when a fact is (re)verified; date it.
   snapshot per platform, executables named without extension, process groups
   + `PR_SET_PDEATHSIG`, logind inhibitor, `Wow.exe` through Proton (Steam
   shortcut preferred), AppImage. Deck checks (system libraries) pending.
+- **0032** (Proposed) Steam shortcut: non-Steam game = the launcher with
+  `--play <realm>` (tag `RealmKeeper`, `appid` kept on update), `shortcuts.vdf`
+  edited losslessly (`rk-client` `binvdf`) only while Steam is closed,
+  most recent Steam user; Linux first.
 - Scope v1: solo + LAN; Internet later. Linux (ADR 0031) in progress; macOS later.
 
 Never re-propose rejected options (MariaDB, Docker/WSL2, per-combination builds,

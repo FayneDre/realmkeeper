@@ -59,7 +59,7 @@ pub fn runner() -> Result<Runner, ClientError> {
 
 /// Steam installations of this user: native, the `~/.steam/steam` link
 /// (SteamOS) and Flatpak; each listed once.
-fn steam_roots() -> Vec<PathBuf> {
+pub(crate) fn steam_roots() -> Vec<PathBuf> {
     let Some(home) = std::env::var_os("HOME").map(PathBuf::from) else {
         return Vec::new();
     };
