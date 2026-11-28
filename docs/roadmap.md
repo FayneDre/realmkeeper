@@ -148,6 +148,8 @@ Phase 6 goes on release by release, phase 7 proves a second emulator.
   MySQL 8.4 with ERROR 1046) (2026-11-25)
 - [x] RealmKeeper 0.3.8: database started alone for SQL tools (servers take it over),
   auction houses emptied from the AHBot options after a backup (ADR 0030) (2026-11-27)
+- [x] RealmKeeper 0.4.0 (prepared): Linux and the Steam Deck (AppImage, Proton), realms
+  moved between Windows and Linux, FAQ in German and Spanish (ADR 0031) (2026-11-28)
 
 ## Phase 7: second emulator prototype (started 2026-11-19, ADR 0024)
 
@@ -184,6 +186,6 @@ that an emulator is data + a driver.
 - [x] Client through Proton (`proton run`, newest Proton first, else `wine`), game exit watched in `/proc` (to verify on the Deck)
 - [ ] Client as a Steam shortcut (with the controller work)
 - [x] AppImage + updater in `release-app.yml` (`linux-x86_64` feed entry), test AppImage from a CI run on demand (first build 2026-11-28)
-- [ ] Cross-platform restore in CI: `restore-on-linux` / `restore-on-windows` replay the other platform's round B player data (written, first run pending)
+- [x] Cross-platform restore in CI: `restore-on-linux` / `restore-on-windows` replay the other platform's round B player data (green 2026-11-28, Playerbots database included)
 - [ ] Handoff Windows <-> Deck verified (Syncthing folder)
 - [ ] Later: action bars per computer, controller (ConsolePortLK + Steam Input)
