@@ -7,7 +7,7 @@ use std::sync::Arc;
 use sha2::{Digest, Sha256};
 
 use super::config::ConfigFilePlan;
-use crate::{fsutil, DirSwap, EngineError, Step, StepContext, StepError, StepFuture};
+use crate::{fsutil, EngineError, Step, StepContext, StepError, StepFuture};
 
 /// Marker in the database root: which execution created it (undo removes the
 /// database only when this execution did, never an existing instance's).
@@ -523,12 +523,18 @@ impl<C: Sync> Step<C> for DbRegenerate {
     }
 }
 
-/// `render-config`: renders every config file into `configs/`, atomically.
+/// `render-config`: renders every config file into `configs/`.
 ///
 /// Reads each `.conf.dist` from the build (`dist_dir`), applies the layers
-/// with `rk_conf::render`, and swaps the whole directory in. A copy of what
-/// was written is kept in `configs/.rk-rendered/`, the reference for
-/// importing hand edits later (`rk_conf::manual_changes`).
+/// with `rk_conf::render` into `configs.rk-staging/`, then replaces the
+/// files of `configs/` one by one (each atomically) and removes those no
+/// longer rendered. The directory itself is never renamed: on Windows that
+/// fails while anything holds a handle inside it (an editor, a terminal or
+/// an Explorer window in the folder, an antivirus), which players do when
+/// they read their configs. A copy of `configs/` from before this execution
+/// (`configs.rk-previous/`, owner `configs.rk-owner`) brings it back on
+/// undo. A copy of what was written is kept in `configs/.rk-rendered/`, the
+/// reference for importing hand edits later (`rk_conf::manual_changes`).
 pub struct RenderConfigs {
     pub dist_dir: PathBuf,
     pub target: PathBuf,
@@ -544,8 +550,49 @@ pub struct RenderConfigs {
 }
 
 impl RenderConfigs {
-    fn swap(&self, cx: &StepContext<'_, impl Sync>) -> Result<DirSwap, StepError> {
-        Ok(DirSwap::new(&self.target, cx.run_id())?)
+    fn sibling(&self, suffix: &str) -> PathBuf {
+        let mut name = self.target.file_name().unwrap_or_default().to_owned();
+        name.push(suffix);
+        self.target.with_file_name(name)
+    }
+
+    /// The copy from before this execution belongs to run `run`.
+    fn owned(&self, run: &str) -> bool {
+        std::fs::read_to_string(self.sibling(".rk-owner")).is_ok_and(|owner| owner == run)
+    }
+
+    /// Keeps a copy of `configs/` for undo, once per execution. A copy left
+    /// by another execution is settled first: dropped, or put back if
+    /// `configs/` is missing (never lose both).
+    fn keep_previous(&self, run: &str) -> Result<(), StepError> {
+        let (previous, owner) = (self.sibling(".rk-previous"), self.sibling(".rk-owner"));
+        if self.owned(run) && previous.is_dir() {
+            return Ok(());
+        }
+        self.settle()?;
+        let partial = self.sibling(".rk-previous-partial");
+        fsutil::remove_dir_all(&partial)?;
+        std::fs::create_dir_all(&partial).map_err(EngineError::io(&partial))?;
+        if self.target.is_dir() {
+            copy_tree(&self.target, &partial)?;
+        } else {
+            fsutil::write_atomic(&partial.join(".rk-created"), b"")?;
+        }
+        fsutil::rename(&partial, &previous)?;
+        fsutil::write_atomic(&owner, run.as_bytes())?;
+        Ok(())
+    }
+
+    fn settle(&self) -> Result<(), StepError> {
+        let previous = self.sibling(".rk-previous");
+        if previous.is_dir() && !self.target.exists() && !previous.join(".rk-created").exists() {
+            std::fs::create_dir_all(&self.target).map_err(EngineError::io(&self.target))?;
+            sync_tree(&previous, &self.target)?;
+        }
+        fsutil::remove_dir_all(&previous)?;
+        fsutil::remove_dir_all(&self.sibling(".rk-previous-partial"))?;
+        fsutil::remove_file(&self.sibling(".rk-owner"))?;
+        Ok(())
     }
 
     fn render_into(&self, staging: &Path) -> Result<(), StepError> {
@@ -610,18 +657,112 @@ impl<C: Sync> Step<C> for RenderConfigs {
     }
     fn run<'a>(&'a self, cx: &'a StepContext<'a, C>) -> StepFuture<'a> {
         Box::pin(async move {
-            let swap = self.swap(cx)?;
-            let staging = swap.prepare()?;
+            let staging = self.sibling(".rk-staging");
+            fsutil::remove_dir_all(&staging)?;
+            std::fs::create_dir_all(&staging).map_err(EngineError::io(&staging))?;
             self.render_into(&staging)?;
-            Ok(swap.commit()?)
+            self.keep_previous(cx.run_id())?;
+            std::fs::create_dir_all(&self.target).map_err(EngineError::io(&self.target))?;
+            sync_tree(&staging, &self.target)?;
+            fsutil::remove_dir_all(&staging)?;
+            Ok(())
         })
     }
     fn undo<'a>(&'a self, cx: &'a StepContext<'a, C>) -> StepFuture<'a> {
-        Box::pin(async move { Ok(self.swap(cx)?.undo()?) })
+        Box::pin(async move {
+            fsutil::remove_dir_all(&self.sibling(".rk-staging"))?;
+            let previous = self.sibling(".rk-previous");
+            if self.owned(cx.run_id()) && previous.is_dir() {
+                if previous.join(".rk-created").exists() {
+                    fsutil::remove_dir_all(&self.target)?;
+                } else {
+                    std::fs::create_dir_all(&self.target).map_err(EngineError::io(&self.target))?;
+                    sync_tree(&previous, &self.target)?;
+                }
+                fsutil::remove_dir_all(&previous)?;
+                fsutil::remove_file(&self.sibling(".rk-owner"))?;
+                return Ok(());
+            }
+            self.settle()
+        })
     }
-    fn finalize<'a>(&'a self, cx: &'a StepContext<'a, C>) -> StepFuture<'a> {
-        Box::pin(async move { Ok(self.swap(cx)?.finalize()?) })
+    fn finalize<'a>(&'a self, _cx: &'a StepContext<'a, C>) -> StepFuture<'a> {
+        Box::pin(async move {
+            fsutil::remove_dir_all(&self.sibling(".rk-staging"))?;
+            // Leftovers of the directory swap used before 0.4.0.
+            for suffix in [".rk-ready", ".rk-trash", ".rk-created"] {
+                let path = self.sibling(suffix);
+                if path.is_dir() {
+                    fsutil::remove_dir_all(&path)?;
+                } else {
+                    fsutil::remove_file(&path)?;
+                }
+            }
+            fsutil::remove_dir_all(&self.sibling(".rk-previous"))?;
+            fsutil::remove_dir_all(&self.sibling(".rk-previous-partial"))?;
+            fsutil::remove_file(&self.sibling(".rk-owner"))?;
+            Ok(())
+        })
     }
+}
+
+/// Every file under `dir`, as paths relative to it (sorted).
+fn files_under(dir: &Path) -> Result<Vec<PathBuf>, EngineError> {
+    let mut out = Vec::new();
+    let mut pending = vec![PathBuf::new()];
+    while let Some(rel) = pending.pop() {
+        let here = dir.join(&rel);
+        for entry in std::fs::read_dir(&here).map_err(EngineError::io(&here))? {
+            let entry = entry.map_err(EngineError::io(&here))?;
+            let kind = entry.file_type().map_err(EngineError::io(&entry.path()))?;
+            let path = rel.join(entry.file_name());
+            if kind.is_dir() {
+                pending.push(path);
+            } else {
+                out.push(path);
+            }
+        }
+    }
+    out.sort();
+    Ok(out)
+}
+
+fn copy_tree(from: &Path, to: &Path) -> Result<(), EngineError> {
+    for rel in files_under(from)? {
+        let (src, dst) = (from.join(&rel), to.join(&rel));
+        if let Some(parent) = dst.parent() {
+            std::fs::create_dir_all(parent).map_err(EngineError::io(parent))?;
+        }
+        std::fs::copy(&src, &dst).map_err(EngineError::io(&src))?;
+    }
+    Ok(())
+}
+
+/// Makes the files of `to` those of `from`: each changed file replaced
+/// atomically, extra files removed; `to` itself stays in place.
+fn sync_tree(from: &Path, to: &Path) -> Result<(), EngineError> {
+    let wanted = files_under(from)?;
+    for rel in &wanted {
+        if rel == Path::new(".rk-created") {
+            continue;
+        }
+        let (src, dst) = (from.join(rel), to.join(rel));
+        let bytes = std::fs::read(&src).map_err(EngineError::io(&src))?;
+        if std::fs::read(&dst).ok().as_deref() == Some(bytes.as_slice()) {
+            continue;
+        }
+        if let Some(parent) = dst.parent() {
+            std::fs::create_dir_all(parent).map_err(EngineError::io(parent))?;
+        }
+        fsutil::write_atomic(&dst, &bytes)?;
+    }
+    let wanted: std::collections::BTreeSet<_> = wanted.into_iter().collect();
+    for rel in files_under(to)? {
+        if !wanted.contains(&rel) {
+            fsutil::remove_file(&to.join(rel))?;
+        }
+    }
+    Ok(())
 }
 
 /// `run-tool`: runs a server tool (dbimport...) with cwd = instance root,

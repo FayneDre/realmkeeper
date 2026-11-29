@@ -4,25 +4,29 @@
       "RealmKeeper runs on Linux and on the Steam Deck (first version, in desktop mode): the launcher is an AppImage, the whole realm runs on the computer itself, bots included, and the game starts through the newest Proton installed with Steam (else Wine).",
       "On Linux, Home > Add to Steam puts the realm in your Steam library (Steam closed): played from there, Steam starts the servers and the game together, and everything stops when you leave the game.",
       "A realm moves between Windows and Linux: an export, a backup or a game sent to another computer made on one is taken back on the other with its accounts, characters and bots.",
-      "The help is now in German and Spanish too: the Help link of an error opens it in the launcher's language."
+      "The help is now in German and Spanish too: the Help link of an error opens it in the launcher's language.",
+      "Changing a realm setting no longer fails with \"Access denied\" on the configs folder when it is open in another program (an editor, an Explorer window); if a file is really locked, the message says which one to close."
     ],
     "fr": [
       "RealmKeeper fonctionne sous Linux et sur le Steam Deck (première version, en mode Bureau) : le launcher est une AppImage, tout le royaume tourne sur l'ordinateur lui-même, bots compris, et le jeu démarre avec le Proton le plus récent installé avec Steam (sinon Wine).",
       "Sous Linux, Accueil > Ajouter à Steam met le royaume dans ta bibliothèque Steam (Steam fermé) : lancé depuis là, Steam démarre les serveurs et le jeu ensemble, et tout s'arrête quand tu quittes le jeu.",
       "Un royaume passe de Windows à Linux et inversement : un export, une sauvegarde ou une partie envoyée à un autre ordinateur faits sur l'un se reprennent sur l'autre avec leurs comptes, personnages et bots.",
-      "L'aide existe maintenant aussi en allemand et en espagnol : le lien Aide d'une erreur l'ouvre dans la langue du launcher."
+      "L'aide existe maintenant aussi en allemand et en espagnol : le lien Aide d'une erreur l'ouvre dans la langue du launcher.",
+      "Changer un réglage du royaume n'échoue plus avec « Accès refusé » sur le dossier configs quand il est ouvert dans un autre programme (éditeur, fenêtre de l'Explorateur) ; si un fichier est vraiment verrouillé, le message dit lequel fermer."
     ],
     "de": [
       "RealmKeeper läuft unter Linux und auf dem Steam Deck (erste Version, im Desktop-Modus): Der Launcher ist ein AppImage, der ganze Realm läuft auf dem Computer selbst, Bots inklusive, und das Spiel startet mit dem neuesten Proton, das mit Steam installiert ist (sonst Wine).",
       "Unter Linux legt Startseite > Zu Steam hinzufügen den Realm in deine Steam-Bibliothek (Steam geschlossen): Von dort gestartet, startet Steam Server und Spiel zusammen, und alles stoppt, wenn du das Spiel verlässt.",
       "Ein Realm wechselt zwischen Windows und Linux: Ein Export, eine Sicherung oder ein an einen anderen Computer geschicktes Spiel von dem einen wird auf dem anderen mit Accounts, Charakteren und Bots übernommen.",
-      "Die Hilfe gibt es jetzt auch auf Deutsch und Spanisch: Der Link Hilfe eines Fehlers öffnet sie in der Sprache des Launchers."
+      "Die Hilfe gibt es jetzt auch auf Deutsch und Spanisch: Der Link Hilfe eines Fehlers öffnet sie in der Sprache des Launchers.",
+      "Eine Realm-Einstellung zu ändern scheitert nicht mehr mit „Zugriff verweigert“ auf dem Ordner configs, wenn er in einem anderen Programm geöffnet ist (Editor, Explorer-Fenster); ist eine Datei wirklich gesperrt, sagt die Meldung, welche du schließen musst."
     ],
     "es": [
       "RealmKeeper funciona en Linux y en Steam Deck (primera versión, en modo escritorio): el launcher es una AppImage, todo el reino funciona en el propio ordenador, bots incluidos, y el juego arranca con el Proton más reciente instalado con Steam (si no, Wine).",
       "En Linux, Inicio > Añadir a Steam pone el reino en tu biblioteca de Steam (con Steam cerrado): lanzado desde ahí, Steam inicia los servidores y el juego juntos, y todo se detiene cuando sales del juego.",
       "Un reino pasa de Windows a Linux y al revés: una exportación, una copia de seguridad o una partida enviada a otro ordenador desde uno se recupera en el otro con sus cuentas, personajes y bots.",
-      "La ayuda ahora también está en alemán y en español: el enlace Ayuda de un error la abre en el idioma del launcher."
+      "La ayuda ahora también está en alemán y en español: el enlace Ayuda de un error la abre en el idioma del launcher.",
+      "Cambiar un ajuste del reino ya no falla con «Acceso denegado» en la carpeta configs cuando está abierta en otro programa (un editor, una ventana del Explorador); si un archivo está realmente bloqueado, el mensaje dice cuál cerrar."
     ]
   },
   "0.3.8": {

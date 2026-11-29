@@ -337,6 +337,7 @@
   "location.hint": "Server, Downloads und Sicherungen landen direkt in diesem Ordner (etwa 9 GB pro Realm). Er lässt sich später umbenennen oder verschieben.",
   "error.disk.full": "Nicht genug Speicherplatz: {needed} GB benötigt, {available} GB frei. Schaffe Platz oder wähle einen anderen Installationsort und versuche es erneut.",
   "error.disk.fullNow": "Der Datenträger ist voll. Schaffe Platz und führe dieselbe Aktion erneut aus: Sie wird dort fortgesetzt, wo sie aufgehört hat.",
+  "error.files.inUse": "Ein anderes Programm verwendet {path} (ein Texteditor, ein Explorer-Fenster oder ein Terminal in diesem Ordner, ein Virenscanner). Schließe es und führe dieselbe Aktion erneut aus: Sie wird dort fortgesetzt, wo sie aufgehört hat.",
   "error.port.inUseBy": "Port {port} wird von {program} verwendet. Schließe dieses Programm und versuche es erneut.",
   "wizard.space": "Benötigter Platz: {needed} GB · frei: {free} GB",
   "wizard.spaceShort": "Nicht genug Platz auf diesem Datenträger: Schaffe Platz oder wähle einen anderen Ort.",

@@ -337,6 +337,7 @@
   "location.hint": "Los servidores, las descargas y las copias van en esta misma carpeta (unos 9 GB por reino). Se puede renombrar o mover más tarde.",
   "error.disk.full": "No hay espacio suficiente en el disco: se necesitan {needed} GB, hay {available} GB libres. Libera espacio o elige otra ubicación y vuelve a intentarlo.",
   "error.disk.fullNow": "El disco está lleno. Libera espacio y vuelve a lanzar la misma acción: continúa donde se quedó.",
+  "error.files.inUse": "Otro programa está usando {path} (un editor de texto, una ventana del Explorador o un terminal abierto en esa carpeta, un antivirus). Ciérralo y vuelve a lanzar la misma acción: continúa donde se quedó.",
   "error.port.inUseBy": "El puerto {port} lo usa {program}. Cierra ese programa y vuelve a intentarlo.",
   "wizard.space": "Espacio necesario: {needed} GB · libre: {free} GB",
   "wizard.spaceShort": "No hay espacio suficiente en este disco: libera espacio o elige otra ubicación.",
