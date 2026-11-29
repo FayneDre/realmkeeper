@@ -336,6 +336,7 @@
   "location.hint": "Servers, downloads and backups go in this very folder (about 9 GB per realm). It can be renamed or moved later.",
   "error.disk.full": "Not enough disk space: {needed} GB needed, {available} GB free. Free some space or choose another install location, then try again.",
   "error.disk.fullNow": "The disk is full. Free some space, then run the same action again: it resumes where it stopped.",
+  "error.files.inUse": "Another program is using {path} (a text editor, an Explorer window or a terminal open in that folder, an antivirus). Close it, then run the same action again: it resumes where it stopped.",
   "error.port.inUseBy": "Port {port} is used by {program}. Close that program, then try again.",
   "wizard.space": "Space needed: {needed} GB · free: {free} GB",
   "wizard.spaceShort": "Not enough space on this disk: free some space or choose another location.",

@@ -203,6 +203,12 @@ impl LauncherError {
         {
             return ("security.blocked", none());
         }
+        // A file or folder of the realm held open by another program (an
+        // editor, a terminal or an Explorer window in the folder, an
+        // antivirus): closing it and resuming finishes the change.
+        if let Some(path) = in_use(self) {
+            return ("files.inUse", vec![("path", path.display().to_string())]);
+        }
         match self {
             L::Catalog(_) => ("catalog.unreadable", none()),
             L::UnknownEmulator(_) | L::NoDriver(_) => ("catalog.invalid", none()),
@@ -324,6 +330,23 @@ fn find_cause<'a, T: std::error::Error + 'static>(
     while let Some(e) = current {
         if let Some(found) = e.downcast_ref::<T>() {
             return Some(found);
+        }
+        current = e.source();
+    }
+    None
+}
+
+/// The path of the first engine I/O error caused by another program holding
+/// the file (access denied, sharing or lock violation).
+fn in_use<'a>(error: &'a (dyn std::error::Error + 'static)) -> Option<&'a std::path::Path> {
+    let mut current = Some(error);
+    while let Some(e) = current {
+        if let Some(EngineError::Io { path, source }) = e.downcast_ref::<EngineError>() {
+            let held = source.kind() == std::io::ErrorKind::PermissionDenied
+                || (cfg!(windows) && matches!(source.raw_os_error(), Some(32 | 33)));
+            if held {
+                return Some(path);
+            }
         }
         current = e.source();
     }

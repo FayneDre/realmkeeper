@@ -336,6 +336,7 @@
   "location.hint": "Serveurs, téléchargements et sauvegardes vont dans ce dossier même (environ 9 Go par royaume). Il peut être renommé ou déplacé ensuite.",
   "error.disk.full": "Pas assez d'espace disque : {needed} Go nécessaires, {available} Go libres. Libère de la place ou choisis un autre emplacement, puis réessaie.",
   "error.disk.fullNow": "Le disque est plein. Libère de la place, puis relance la même action : elle reprend là où elle s'est arrêtée.",
+  "error.files.inUse": "Un autre programme utilise {path} (éditeur de texte, fenêtre de l'Explorateur ou terminal ouvert dans ce dossier, antivirus). Ferme-le, puis relance la même action : elle reprend là où elle s'est arrêtée.",
   "error.port.inUseBy": "Le port {port} est utilisé par {program}. Ferme ce programme, puis réessaie.",
   "wizard.space": "Espace nécessaire : {needed} Go · libre : {free} Go",
   "wizard.spaceShort": "Pas assez de place sur ce disque : libère de l'espace ou choisis un autre emplacement.",
