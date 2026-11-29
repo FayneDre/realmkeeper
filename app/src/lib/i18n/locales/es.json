@@ -591,5 +591,19 @@
   "error.handoff.nothingToTake": "No hay ninguna partida más reciente de otro ordenador.",
   "error.handoff.launcherOlder": "Esta partida la guardó RealmKeeper {version}: actualiza primero el launcher en este ordenador.",
   "error.handoff.updateFirst": "Este reino tiene una actualización del servidor pendiente: actualízalo y luego recupera la partida.",
-  "error.handoff.unknown": "Este reino compartido ya no está en la carpeta de traspaso."
+  "error.handoff.unknown": "Este reino compartido ya no está en la carpeta de traspaso.",
+  "steam.short": "Añade este reino a tu biblioteca de Steam para jugarlo desde el modo Juego, con Steam Input y el overlay.",
+  "steam.inLibrary": "Este reino está en tu biblioteca de Steam.",
+  "steam.body": "Steam abre RealmKeeper, que inicia los servidores y luego el juego; todo se detiene cuando sales del juego. Steam debe estar cerrado mientras se cambia la biblioteca.",
+  "steam.add": "Añadir a Steam",
+  "steam.update": "Actualizar en Steam",
+  "steam.remove": "Quitar de Steam",
+  "steam.added": "Añadido: vuelve a abrir Steam para verlo en tu biblioteca.",
+  "steam.removed": "Quitado de tu biblioteca de Steam.",
+  "error.steam.notInstalled": "Steam no está instalado para este usuario.",
+  "error.steam.noUser": "No se puede elegir ninguna cuenta de Steam: inicia sesión en Steam una vez en este ordenador y vuelve a intentarlo.",
+  "error.steam.running": "Steam está abierto: ciérralo por completo (Steam > Salir) y vuelve a intentarlo. Si no, Steam sobrescribiría el cambio al cerrarse.",
+  "error.steam.damaged": "No se puede leer {path}: tus accesos directos de Steam no se han cambiado.",
+  "error.steam.failed": "No se ha podido cambiar tu biblioteca de Steam.",
+  "error.steam.unknownRealm": "Steam pidió jugar al reino {realm}, que ya no está instalado. Quita su acceso directo de Steam."
 }

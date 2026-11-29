@@ -591,5 +591,19 @@
   "error.handoff.nothingToTake": "Kein neuerer Spielstand von einem anderen Computer.",
   "error.handoff.launcherOlder": "Dieser Spielstand wurde von RealmKeeper {version} gespeichert: Aktualisiere zuerst den Launcher auf diesem Computer.",
   "error.handoff.updateFirst": "Für diesen Realm wartet ein Server-Update: Führe es aus und übernimm dann das Spiel.",
-  "error.handoff.unknown": "Dieser geteilte Realm ist nicht mehr im Übergabeordner."
+  "error.handoff.unknown": "Dieser geteilte Realm ist nicht mehr im Übergabeordner.",
+  "steam.short": "Füge diesen Realm deiner Steam-Bibliothek hinzu, um ihn im Spielmodus mit Steam Input und dem Overlay zu spielen.",
+  "steam.inLibrary": "Dieser Realm ist in deiner Steam-Bibliothek.",
+  "steam.body": "Steam startet RealmKeeper, das die Server und dann das Spiel startet; alles stoppt, wenn du das Spiel verlässt. Steam muss geschlossen sein, während die Bibliothek geändert wird.",
+  "steam.add": "Zu Steam hinzufügen",
+  "steam.update": "In Steam aktualisieren",
+  "steam.remove": "Aus Steam entfernen",
+  "steam.added": "Hinzugefügt: starte Steam neu, um ihn in deiner Bibliothek zu sehen.",
+  "steam.removed": "Aus deiner Steam-Bibliothek entfernt.",
+  "error.steam.notInstalled": "Steam ist für diesen Benutzer nicht installiert.",
+  "error.steam.noUser": "Es kann kein Steam-Konto gewählt werden: melde dich einmal auf diesem Computer bei Steam an und versuche es dann erneut.",
+  "error.steam.running": "Steam läuft: beende es vollständig (Steam > Beenden) und versuche es dann erneut. Sonst würde Steam die Änderung beim Beenden überschreiben.",
+  "error.steam.damaged": "{path} kann nicht gelesen werden: deine Steam-Verknüpfungen wurden nicht geändert.",
+  "error.steam.failed": "Deine Steam-Bibliothek konnte nicht geändert werden.",
+  "error.steam.unknownRealm": "Steam wollte den Realm {realm} spielen, der nicht mehr installiert ist. Entferne seine Verknüpfung aus Steam."
 }

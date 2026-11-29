@@ -45,6 +45,10 @@ impl Launcher {
                     warnings.push(format!("firewall rules of '{id}': {e}"));
                 }
             }
+            // Its Steam shortcut (ADR 0032) would start a realm that is gone.
+            if let Err(e) = crate::steam::remove_shortcut(id) {
+                warnings.push(format!("Steam shortcut of '{id}': {e}"));
+            }
             backup
         };
 

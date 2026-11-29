@@ -173,6 +173,26 @@ pub fn upsert(
     Ok((binvdf::write(&root), id))
 }
 
+/// Ids of the entries playing `realm` (normally one).
+pub fn ids(file: &[u8], realm: &str) -> Result<Vec<u32>, binvdf::VdfError> {
+    let root = binvdf::parse(file)?;
+    let Some(Value::Map(list)) = binvdf::get(&root, "shortcuts") else {
+        return Ok(Vec::new());
+    };
+    let options = format!("--play {realm}");
+    Ok(list
+        .iter()
+        .filter(|(_, entry)| plays(entry, &options))
+        .filter_map(|(_, entry)| match entry {
+            Value::Map(entry) => match binvdf::get(entry, "appid") {
+                Some(Value::Int(id)) => Some(*id as u32),
+                _ => None,
+            },
+            _ => None,
+        })
+        .collect())
+}
+
 /// Removes the entries playing `realm`; `None` when there is none.
 pub fn remove(file: &[u8], realm: &str) -> Result<Option<Vec<u8>>, binvdf::VdfError> {
     let mut root = binvdf::parse(file)?;
@@ -266,10 +286,19 @@ pub fn running(home: &Path) -> bool {
             .is_ok_and(|comm| comm.trim().starts_with("steam"))
 }
 
-/// Writes the shortcut for the most recent Steam user of this computer
-/// (refused while Steam runs). The previous file is kept next to it as
-/// `shortcuts.vdf.rk-previous`. Returns the shortcut id.
-pub fn add(shortcut: &Shortcut) -> Result<u32, SteamError> {
+/// Artwork Steam shows for a shortcut: files of `config/grid` named after
+/// its id plus a suffix (`p.png` portrait capsule, `.png` wide capsule,
+/// `_hero.png` banner, `_logo.png` logo over the banner), with the image
+/// to copy there.
+pub type Artwork<'a> = &'a [(&'a str, &'a Path)];
+
+/// Whether a Steam installation exists for this user.
+pub fn installed() -> bool {
+    !crate::runner::steam_roots().is_empty()
+}
+
+/// The user's home and the `shortcuts.vdf` of the most recent Steam user.
+fn locate() -> Result<(PathBuf, PathBuf), SteamError> {
     let home = std::env::var_os("HOME")
         .map(PathBuf::from)
         .ok_or(SteamError::NotInstalled)?;
@@ -277,54 +306,106 @@ pub fn add(shortcut: &Shortcut) -> Result<u32, SteamError> {
         .into_iter()
         .next()
         .ok_or(SteamError::NotInstalled)?;
+    Ok((home, shortcuts_file(&root)?))
+}
+
+fn read(path: &Path) -> Result<Option<Vec<u8>>, SteamError> {
+    match std::fs::read(path) {
+        Ok(bytes) => Ok(Some(bytes)),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(None),
+        Err(e) => Err(io(path)(e)),
+    }
+}
+
+fn damaged(path: &Path) -> impl FnOnce(binvdf::VdfError) -> SteamError + '_ {
+    move |source| SteamError::Damaged {
+        path: path.to_path_buf(),
+        source,
+    }
+}
+
+/// Id of the shortcut playing `realm`, if the Steam library has one
+/// (readable while Steam runs: only writing is refused).
+pub fn find(realm: &str) -> Result<Option<u32>, SteamError> {
+    let (_, path) = match locate() {
+        Ok(found) => found,
+        Err(SteamError::NotInstalled | SteamError::NoUser) => return Ok(None),
+        Err(e) => return Err(e),
+    };
+    let Some(bytes) = read(&path)? else {
+        return Ok(None);
+    };
+    Ok(ids(&bytes, realm)
+        .map_err(damaged(&path))?
+        .into_iter()
+        .next())
+}
+
+/// Writes the shortcut for the most recent Steam user of this computer
+/// (refused while Steam runs), and its artwork where the player has none.
+/// The previous file is kept next to it as `shortcuts.vdf.rk-previous`.
+/// Returns the shortcut id.
+pub fn add(shortcut: &Shortcut, artwork: Artwork) -> Result<u32, SteamError> {
+    let (home, path) = locate()?;
     if running(&home) {
         return Err(SteamError::Running);
     }
-    let path = shortcuts_file(&root)?;
-    let previous = match std::fs::read(&path) {
-        Ok(bytes) => Some(bytes),
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => None,
-        Err(e) => return Err(io(&path)(e)),
-    };
-    let (bytes, id) =
-        upsert(previous.as_deref(), shortcut).map_err(|source| SteamError::Damaged {
-            path: path.clone(),
-            source,
-        })?;
+    let previous = read(&path)?;
+    let (bytes, id) = upsert(previous.as_deref(), shortcut).map_err(damaged(&path))?;
     if previous.as_deref() != Some(bytes.as_slice()) {
         replace(&path, previous.as_deref(), &bytes)?;
+    }
+    // Best effort: a shortcut without pictures still plays.
+    let grid = grid_dir(&path);
+    if std::fs::create_dir_all(&grid).is_ok() {
+        for (suffix, source) in artwork {
+            let target = grid.join(format!("{id}{suffix}"));
+            // Artwork the player chose (SteamGridDB...) stays.
+            if !target.exists() {
+                let _ = std::fs::copy(source, &target);
+            }
+        }
     }
     Ok(id)
 }
 
-/// Removes the shortcuts playing `realm` (refused while Steam runs);
+fn grid_dir(shortcuts: &Path) -> PathBuf {
+    shortcuts.parent().unwrap_or(Path::new(".")).join("grid")
+}
+
+/// Removes the shortcuts playing `realm` (refused while Steam runs) and
+/// the artwork the launcher put there (pictures the player chose stay);
 /// whether one was there.
-pub fn delete(realm: &str) -> Result<bool, SteamError> {
-    let home = std::env::var_os("HOME")
-        .map(PathBuf::from)
-        .ok_or(SteamError::NotInstalled)?;
-    let Some(root) = crate::runner::steam_roots().into_iter().next() else {
+pub fn delete(realm: &str, artwork: Artwork) -> Result<bool, SteamError> {
+    let (home, path) = match locate() {
+        Ok(found) => found,
+        Err(SteamError::NotInstalled | SteamError::NoUser) => return Ok(false),
+        Err(e) => return Err(e),
+    };
+    let Some(previous) = read(&path)? else {
         return Ok(false);
     };
-    let Ok(path) = shortcuts_file(&root) else {
-        return Ok(false);
-    };
-    let previous = match std::fs::read(&path) {
-        Ok(bytes) => bytes,
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(false),
-        Err(e) => return Err(io(&path)(e)),
-    };
-    let Some(bytes) = remove(&previous, realm).map_err(|source| SteamError::Damaged {
-        path: path.clone(),
-        source,
-    })?
-    else {
+    let gone = ids(&previous, realm).map_err(damaged(&path))?;
+    let Some(bytes) = remove(&previous, realm).map_err(damaged(&path))? else {
         return Ok(false);
     };
     if running(&home) {
         return Err(SteamError::Running);
     }
     replace(&path, Some(&previous), &bytes)?;
+    let grid = grid_dir(&path);
+    for id in gone {
+        for (suffix, source) in artwork {
+            let target = grid.join(format!("{id}{suffix}"));
+            let ours = matches!(
+                (std::fs::read(&target), std::fs::read(source)),
+                (Ok(a), Ok(b)) if a == b
+            );
+            if ours {
+                let _ = std::fs::remove_file(&target);
+            }
+        }
+    }
     Ok(true)
 }
 
@@ -456,6 +537,8 @@ mod tests {
                 })
                 .unwrap()
         );
+        assert_eq!(ids(&with_ours, "solo").unwrap().len(), 1);
+        assert!(ids(&bytes, "solo").unwrap().is_empty());
         // Removing ours gives the file back.
         assert_eq!(remove(&with_ours, "solo").unwrap().unwrap(), bytes);
         assert_eq!(remove(&bytes, "solo").unwrap(), None);

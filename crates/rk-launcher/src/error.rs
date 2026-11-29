@@ -122,6 +122,8 @@ pub enum LauncherError {
     HandoffUpdateFirst,
     #[error("no shared realm '{0}' in the handoff folder")]
     HandoffUnknown(String),
+    #[error(transparent)]
+    Steam(#[from] rk_client::steam::SteamError),
 }
 
 /// What the UI shows: `code` selects the translated message
@@ -286,6 +288,18 @@ impl LauncherError {
                 vec![("count", files.len().to_string())],
             ),
             L::HandoffUnknown(_) => ("handoff.unknown", none()),
+            L::Steam(e) => {
+                use rk_client::steam::SteamError as S;
+                match e {
+                    S::NotInstalled => ("steam.notInstalled", none()),
+                    S::NoUser => ("steam.noUser", none()),
+                    S::Running => ("steam.running", none()),
+                    S::Damaged { path, .. } => {
+                        ("steam.damaged", vec![("path", path.display().to_string())])
+                    }
+                    S::Io { .. } => ("steam.failed", none()),
+                }
+            }
         }
     }
 }

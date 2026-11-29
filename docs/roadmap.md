@@ -184,7 +184,7 @@ that an emulator is data + a driver.
 - [x] Runtime and launcher: process groups, `/proc` ports, logind inhibitor, data root, orphaned servers, sync folders
 - [x] Servers bundle OpenSSL 3 + its legacy provider (Arch is on OpenSSL 4)
 - [x] Client through Proton (`proton run`, newest Proton first, else `wine`), game exit watched in `/proc` (to verify on the Deck)
-- [ ] Client as a Steam shortcut (ADR 0032, proposed): `shortcuts.vdf` codec and entry done; next `--play` in the app, Home action, artwork
+- [x] Client as a Steam shortcut (ADR 0032, proposed): `shortcuts.vdf` codec and entry, `--play` + single instance in the app, Home action "Add to Steam", artwork, removal at uninstall, `rk steam` (2026-11-29; Steam Input and Game Mode to verify on the Deck)
 - [x] AppImage + updater in `release-app.yml` (`linux-x86_64` feed entry), test AppImage from a CI run on demand (first build 2026-11-28)
 - [x] Cross-platform restore in CI: `restore-on-linux` / `restore-on-windows` replay the other platform's round B player data (green 2026-11-28, Playerbots database included)
 - [ ] Handoff Windows <-> Deck verified (Syncthing folder)

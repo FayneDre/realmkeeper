@@ -284,7 +284,10 @@ Update this table when a fact is (re)verified; date it.
 - **0032** (Proposed) Steam shortcut: non-Steam game = the launcher with
   `--play <realm>` (tag `RealmKeeper`, `appid` kept on update), `shortcuts.vdf`
   edited losslessly (`rk-client` `binvdf`) only while Steam is closed,
-  most recent Steam user; Linux first.
+  most recent Steam user; Linux first. App: single instance (a second start
+  forwards `--play`), exits after the realm's clean stop when started with
+  `--play`; Home "Add to Steam"; artwork from `tools/steam-artwork.py`
+  embedded in `rk-launcher` (`assets/steam`), never over the player's own.
 - Scope v1: solo + LAN; Internet later. Linux (ADR 0031) in progress; macOS later.
 
 Never re-propose rejected options (MariaDB, Docker/WSL2, per-combination builds,
@@ -318,6 +321,7 @@ reduced in-game settings) unless the user asks.
 ├─ tools/
 │  ├─ validate-catalog.mjs   JSON Schema + layout validation of the catalog
 │  ├─ check-i18n.mjs         key and placeholder parity of every locale with en.json
+│  ├─ steam-artwork.py       Steam library artwork of the realm shortcuts (Pillow; output committed)
 │  ├─ test-guard.mjs         regression cases for the shell guard hook (npm run test:hooks)
 │  ├─ ci/cdp.mjs, ci/ui-smoke.mjs   DevTools driver + UI smoke test (npm run test:ui)
 │  └─ git-hooks/             pre-commit / commit-msg logic (Node, cross-platform)
@@ -405,6 +409,7 @@ cargo run -p rk-cli -- backup list|create <id> | restore|delete <id> <name>   # 
 cargo run -p rk-cli -- join <address>        # point the client at a LAN host and launch the game
 cargo run -p rk-cli -- diagnostic            # support report (redacted), ADR 0018
 cargo run -p rk-cli -- firewall show|allow|remove <id>   # LAN firewall rule (allow/remove ask for elevation), ADR 0022
+cargo run -p rk-cli -- steam show|remove <id> | add <id> --exe <AppImage> [--name <n>]   # Steam shortcut (Linux, Steam closed), ADR 0032
 cargo run -p rk-cli -- db start|stop <id>    # the realm's MySQL alone (start: foreground, Enter or Ctrl+C stops), ADR 0030
 cargo run -p rk-cli -- maintenance <id> <module> <action> --yes   # module cleanup, e.g. mod-ah-bot clear-auctions (backup first), ADR 0030
 node tools/ci/auth-client.mjs --self-test | --login <user> <password>   # SRP6 logon client of the smoke test

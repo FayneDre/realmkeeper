@@ -245,6 +245,39 @@ function applyHandoff(event: HandoffEvent) {
   else if (event.sent) notify(t("handoff.sentToast"));
 }
 
+/** The realm a Steam shortcut asked to play (ADR 0032), for App.svelte to
+ * show: `seq` changes on every request. */
+let shown = $state<{ emulator: string; seq: number } | null>(null);
+
+/** `--play <realm>`: shows the realm and plays it as the Play button does
+ * (servers started, the game launched once they are online). */
+async function playRequested(): Promise<void> {
+  const id = await api.takePlayRequest().catch(() => null);
+  if (!id) return;
+  await refresh();
+  const instance = overview?.instances.find((i) => i.record.id === id);
+  if (!instance) {
+    notifyError({ code: "steam.unknownRealm", params: { realm: id }, detail: `no realm '${id}'` });
+    return;
+  }
+  chooseRealm(instance.record.emulator, id);
+  shown = { emulator: instance.record.emulator, seq: (shown?.seq ?? 0) + 1 };
+  if (!launcher.isRunning(id)) {
+    try {
+      await startSession(id);
+    } catch {
+      return; // Shown in the realm's hero, like a start from the button.
+    }
+  }
+  try {
+    const preferences = await api.preferences();
+    const keepRunning = instance.record.network === "lan" || preferences.keepServersRunning;
+    await api.launchGame(id, keepRunning);
+  } catch (error) {
+    notifyError(asCommandError(error));
+  }
+}
+
 let started = false;
 
 /** Subscribes to backend events once and loads the first overview. */
@@ -255,7 +288,8 @@ export function connect(): void {
   void events.session(applySession);
   void events.closing(() => (closing = true));
   void events.handoff(applyHandoff);
-  void refresh();
+  void events.playRequest(() => void playRequested());
+  void refresh().then(playRequested);
 }
 
 /**
@@ -356,6 +390,10 @@ export const launcher = {
   },
   get closing() {
     return closing;
+  },
+  /** The realm a Steam shortcut asked to play: shown in the window. */
+  get shown() {
+    return shown;
   },
   /** Changes on every send or change: handoff states to read again. */
   get handoffTick() {

@@ -14,10 +14,11 @@
     type HandoffStatus,
     type InstanceView,
     type ServerUpdate,
+    type SteamStatus,
   } from "../api";
   import Emblem from "../emblems/Emblem.svelte";
   import { gigabytes, localized, t, type MessageKey } from "../i18n/i18n.svelte";
-  import { launcher, runOperation, startSession, type ProcessState } from "../launcher.svelte";
+  import { launcher, realmLabel, runOperation, startSession, type ProcessState } from "../launcher.svelte";
   import { preferences } from "../preferences.svelte";
   import { processLabel } from "../labels";
   import ClientPicker from "./ClientPicker.svelte";
@@ -258,6 +259,35 @@
     if (firewall?.publicNetwork) return t("firewall.public");
     return firewall?.allowed ? t("firewall.allowed") : t("firewall.short");
   });
+
+  /** The realm in the Steam library (ADR 0032): Linux with Steam only. */
+  let steam = $state<SteamStatus | null>(null);
+  let steamBusy = $state(false);
+  let steamNote = $state<string | null>(null);
+  $effect(() => {
+    steam = null;
+    steamNote = null;
+    if (incomplete) return;
+    const realm = id;
+    api
+      .steamStatus(realm)
+      .then((status) => {
+        if (realm === id) steam = status;
+      })
+      .catch(() => {});
+  });
+  function changeSteam(add: boolean) {
+    const realm = id;
+    steamBusy = true;
+    steamNote = null;
+    void act(async () => {
+      const status = await (add ? api.addToSteam(realm, realmLabel(instance)) : api.removeFromSteam(realm));
+      if (realm === id) {
+        steam = status;
+        steamNote = add ? t("steam.added") : t("steam.removed");
+      }
+    }).finally(() => (steamBusy = false));
+  }
 
   /** Ticks every 30 s while online, for the uptime. */
   let now = $state(Date.now());
@@ -595,6 +625,24 @@
         </button>
       </div>
     {/if}
+    {#if steam?.supported}
+      <div class="task">
+        <p class="muted" title={t("steam.body")}>
+          {steamNote ?? (steam.added ? t("steam.inLibrary") : t("steam.short"))}
+        </p>
+        <div class="task-buttons">
+          <!-- Adding again updates the entry (a renamed realm, a moved launcher). -->
+          <button class="btn" disabled={steamBusy} title={t("steam.body")} onclick={() => changeSteam(true)}>
+            {steam.added ? t("steam.update") : t("steam.add")}
+          </button>
+          {#if steam.added}
+            <button class="btn" disabled={steamBusy} onclick={() => changeSteam(false)}>
+              {t("steam.remove")}
+            </button>
+          {/if}
+        </div>
+      </div>
+    {/if}
   </section>
 </div>
 
@@ -752,6 +800,12 @@
     display: flex;
     flex-direction: column;
     align-items: flex-start;
+    gap: var(--space-2);
+  }
+
+  .task-buttons {
+    display: flex;
+    flex-wrap: wrap;
     gap: var(--space-2);
   }
 

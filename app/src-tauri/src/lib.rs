@@ -18,6 +18,11 @@ pub fn run() {
     // Opt-in crash reports (ADR 0015): written locally, offered at next start.
     rk_launcher::crash::install_hook(&rk_launcher::app_dir(), env!("CARGO_PKG_VERSION"));
     tauri::Builder::default()
+        // One launcher: a second start (a Steam shortcut, ADR 0032) hands
+        // its arguments to this one and exits. Registered first.
+        .plugin(tauri_plugin_single_instance::init(|app, argv, _cwd| {
+            commands::forwarded(app, argv);
+        }))
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_notification::init())
@@ -126,6 +131,10 @@ pub fn run() {
             commands::preferences,
             commands::set_preferences,
             commands::set_tray_texts,
+            commands::take_play_request,
+            commands::steam_status,
+            commands::add_to_steam,
+            commands::remove_from_steam,
         ])
         .build(tauri::generate_context!())
         .expect("error while building RealmKeeper")

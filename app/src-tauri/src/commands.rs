@@ -71,6 +71,11 @@ pub struct AppState {
     hidden_for_game: AtomicBool,
     /// Texts Windows shows for the launcher, in the player's language.
     os_texts: Mutex<OsTexts>,
+    /// `--play <realm>` the window has not handled yet (ADR 0032).
+    play_request: Mutex<Option<String>>,
+    /// The realm whose clean stop ends the launcher: it was started with
+    /// `--play` (a Steam shortcut waits for the launcher to exit).
+    exit_after: Mutex<Option<String>>,
 }
 
 /// What Windows shows while the launcher keeps it awake or delays a
@@ -97,6 +102,7 @@ impl AppState {
     pub fn open(app: &AppHandle) -> Self {
         let catalog = catalog_dir(app);
         let launcher = Self::open_launcher(catalog.as_deref());
+        let play = play_argument(std::env::args().skip(1));
         Self {
             launcher: Mutex::new(launcher),
             catalog,
@@ -107,6 +113,8 @@ impl AppState {
             closing: AtomicBool::new(false),
             hidden_for_game: AtomicBool::new(false),
             os_texts: Mutex::new(OsTexts::default()),
+            play_request: Mutex::new(play.clone()),
+            exit_after: Mutex::new(play),
         }
     }
 
@@ -1581,6 +1589,7 @@ fn forward_session_events(app: AppHandle, instance: String) -> rk_launcher::sess
                 if *clean {
                     schedule_after_stop(app, instance);
                 }
+                exit_after_play(app, instance, *clean);
             }
             _ => {}
         }
@@ -1804,6 +1813,151 @@ pub fn launch_game(state: State<'_, AppState>, id: String, keep_running: bool) -
         rk_engine::install::open_existing(launcher.layout(), &id).map_err(|e| ui(e.into()))?;
     session.launch_game(launcher.prepare_client(&record).map_err(ui)?, keep_running);
     Ok(())
+}
+
+// ------------------------------------------------- Steam shortcut (ADR 0032)
+
+/// The realm named by `--play <realm>` (or `--play=<realm>`) in the
+/// launcher's arguments.
+pub fn play_argument(args: impl IntoIterator<Item = String>) -> Option<String> {
+    let mut args = args.into_iter();
+    while let Some(arg) = args.next() {
+        let id = match arg.strip_prefix("--play") {
+            Some("") => args.next(),
+            Some(rest) => rest.strip_prefix('=').map(str::to_owned),
+            None => None,
+        };
+        if let Some(id) = id
+            .map(|id| id.trim().to_owned())
+            .filter(|id| !id.is_empty())
+        {
+            return Some(id);
+        }
+    }
+    None
+}
+
+/// A second launch (a Steam shortcut while the launcher is open) hands
+/// its arguments over: the window comes forward and plays the realm. The
+/// launcher stays open afterwards: it was not started by that shortcut.
+pub fn forwarded(app: &AppHandle, argv: Vec<String>) {
+    crate::tray::show_main(app);
+    if let Some(id) = play_argument(argv.into_iter().skip(1)) {
+        *app.state::<AppState>()
+            .play_request
+            .lock()
+            .unwrap_or_else(|e| e.into_inner()) = Some(id);
+        let _ = app.emit("play-request", ());
+    }
+}
+
+/// The realm the window should play now (once).
+#[tauri::command]
+pub fn take_play_request(state: State<'_, AppState>) -> Option<String> {
+    state
+        .play_request
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .take()
+}
+
+/// The realm played from `--play` stopped cleanly: the launcher quits once
+/// its backup and handoff send are done, so Steam sees the game end. A
+/// crash stays on screen; other realms running keep the launcher open.
+fn exit_after_play(app: &AppHandle, instance: &str, clean: bool) {
+    let state = app.state::<AppState>();
+    {
+        let mut exit = state.exit_after.lock().unwrap_or_else(|e| e.into_inner());
+        if exit.as_deref() != Some(instance) {
+            return;
+        }
+        *exit = None;
+    }
+    if !clean {
+        return;
+    }
+    let (app, id) = (app.clone(), instance.to_owned());
+    tauri::async_runtime::spawn(async move {
+        let state = app.state::<AppState>();
+        // The session finishes right after its last event.
+        for _ in 0..150 {
+            if !state.running(&id) {
+                break;
+            }
+            tokio::time::sleep(Duration::from_millis(200)).await;
+        }
+        let busy = !state.running_ids().is_empty()
+            || state
+                .operation
+                .lock()
+                .unwrap_or_else(|e| e.into_inner())
+                .is_some();
+        if busy {
+            return;
+        }
+        // Waits for the daily backup and the handoff send (ADR 0028).
+        state.shutdown().await;
+        app.exit(0);
+    });
+}
+
+#[tauri::command]
+pub async fn steam_status(
+    state: State<'_, AppState>,
+    id: String,
+) -> Result<rk_launcher::steam::SteamStatus> {
+    state.launcher()?.steam_status(&id).map_err(ui)
+}
+
+/// Adds the realm to the Steam library as `name` (Steam closed).
+#[tauri::command]
+pub async fn add_to_steam(
+    state: State<'_, AppState>,
+    id: String,
+    name: String,
+) -> Result<rk_launcher::steam::SteamStatus> {
+    let launcher = state.launcher()?;
+    launcher.add_to_steam(&id, &name, None).map_err(ui)?;
+    launcher.steam_status(&id).map_err(ui)
+}
+
+#[tauri::command]
+pub async fn remove_from_steam(
+    state: State<'_, AppState>,
+    id: String,
+) -> Result<rk_launcher::steam::SteamStatus> {
+    let launcher = state.launcher()?;
+    launcher.remove_from_steam(&id).map_err(ui)?;
+    launcher.steam_status(&id).map_err(ui)
+}
+
+#[cfg(test)]
+mod play_tests {
+    use super::play_argument;
+
+    fn args(list: &[&str]) -> Vec<String> {
+        list.iter().map(|s| s.to_string()).collect()
+    }
+
+    #[test]
+    fn the_realm_to_play_is_read_from_the_arguments() {
+        assert_eq!(
+            play_argument(args(&["--play", "solo"])),
+            Some("solo".into())
+        );
+        assert_eq!(
+            play_argument(args(&["--play=solo-2"])),
+            Some("solo-2".into())
+        );
+        assert_eq!(
+            play_argument(args(&["--foo", "--play", "x"])),
+            Some("x".into())
+        );
+        assert_eq!(play_argument(args(&["--play"])), None);
+        assert_eq!(play_argument(args(&["--play", " "])), None);
+        assert_eq!(play_argument(args(&["--player", "x"])), None);
+        assert_eq!(play_argument(args(&[])), None);
+    }
 }
 
 #[tauri::command]

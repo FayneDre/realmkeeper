@@ -73,6 +73,14 @@
   });
   const session = $derived(instanceId ? launcher.session(instanceId) : null);
 
+  // A Steam shortcut plays a realm (ADR 0032): its game version, Home tab.
+  $effect(() => {
+    const request = launcher.shown;
+    if (!request) return;
+    selectedId = request.emulator;
+    tab = "home";
+  });
+
   $effect(() => {
     document.documentElement.lang = i18n.locale;
   });

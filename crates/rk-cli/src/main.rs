@@ -215,6 +215,12 @@ enum Command {
         #[command(subcommand)]
         command: FirewallCommand,
     },
+    /// The realm as a non-Steam game (ADR 0032, Linux): Steam starts the
+    /// launcher with `--play <realm>`. Steam must be closed to add or remove.
+    Steam {
+        #[command(subcommand)]
+        command: SteamCommand,
+    },
     /// Join a realm hosted on another computer of the local network: point
     /// the game at it and launch it (no server runs here).
     Join {
@@ -241,6 +247,40 @@ enum DbCommand {
     },
     /// Stop a database left running (servers stopped), cleanly.
     Stop {
+        instance: String,
+        #[arg(long, default_value = "catalog")]
+        catalog: PathBuf,
+        #[arg(long, default_value = ".local/rk")]
+        root: PathBuf,
+    },
+}
+
+#[derive(Subcommand)]
+enum SteamCommand {
+    /// Whether the Steam library has an entry playing the realm.
+    Show {
+        instance: String,
+        #[arg(long, default_value = "catalog")]
+        catalog: PathBuf,
+        #[arg(long, default_value = ".local/rk")]
+        root: PathBuf,
+    },
+    /// Add the entry (or update it), with its artwork.
+    Add {
+        instance: String,
+        /// The launcher program it starts (the AppImage), not `rk`.
+        #[arg(long)]
+        exe: PathBuf,
+        /// Name in the library (default: the realm's name, else its id).
+        #[arg(long)]
+        name: Option<String>,
+        #[arg(long, default_value = "catalog")]
+        catalog: PathBuf,
+        #[arg(long, default_value = ".local/rk")]
+        root: PathBuf,
+    },
+    /// Remove the entry and the artwork the launcher put there.
+    Remove {
         instance: String,
         #[arg(long, default_value = "catalog")]
         catalog: PathBuf,
@@ -1580,6 +1620,57 @@ fn main() -> Result<ExitCode> {
                 if status.public_network {
                     println!("Windows treats this network as public: the rules apply to private networks only");
                 }
+            }
+            Ok(ExitCode::SUCCESS)
+        }
+        Command::Steam { command } => {
+            let (instance, launcher) = match command {
+                SteamCommand::Show {
+                    instance,
+                    catalog,
+                    root,
+                } => {
+                    let launcher = open(&catalog, &root)?;
+                    (instance, launcher)
+                }
+                SteamCommand::Add {
+                    instance,
+                    exe,
+                    name,
+                    catalog,
+                    root,
+                } => {
+                    let launcher = open(&catalog, &root)?;
+                    let name = match name {
+                        Some(name) => name,
+                        None => launcher
+                            .instance(&instance)?
+                            .record
+                            .name
+                            .unwrap_or_else(|| instance.clone()),
+                    };
+                    launcher.add_to_steam(&instance, &name, Some(&exe))?;
+                    (instance, launcher)
+                }
+                SteamCommand::Remove {
+                    instance,
+                    catalog,
+                    root,
+                } => {
+                    let launcher = open(&catalog, &root)?;
+                    if !launcher.remove_from_steam(&instance)? {
+                        println!("{instance}: no entry to remove");
+                    }
+                    (instance, launcher)
+                }
+            };
+            let status = launcher.steam_status(&instance)?;
+            if !status.supported {
+                println!("Steam shortcuts are made on Linux with Steam installed");
+            } else if status.added {
+                println!("{instance}: in the Steam library");
+            } else {
+                println!("{instance}: not in the Steam library");
             }
             Ok(ExitCode::SUCCESS)
         }

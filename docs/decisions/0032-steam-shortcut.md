@@ -59,10 +59,19 @@ Two targets are possible for that entry:
 - Done (2026-11-28): `rk-client` `binvdf` (binary KeyValues, round trip
   tested on Steam's layout) and `steam` (entry upsert and removal, id,
   most recent user, Steam running, file replacement with a backup).
-- Next: `--play` and argument forwarding in the app (single instance), the
-  Home action "Add to Steam" on Linux with its errors in every locale,
-  removal at uninstall, artwork (`config/grid/<id>p.png`...), then the
-  controller work (ConsolePortLK, a Steam Input layout).
+- Done (2026-11-29): `--play <realm>` in the app (`tauri-plugin-single-instance`
+  forwards a second start's arguments; the window shows the realm and plays
+  it; a launcher started with `--play` exits after the realm's clean stop,
+  once the daily backup and handoff send are done; a crash stays on screen,
+  a forwarded request leaves the launcher open), the Home action "Add to
+  Steam" (Maintenance column, Linux with Steam installed; adding again
+  updates the entry) with `error.steam.*` in every locale, removal at
+  uninstall, `rk steam show|add|remove`, artwork drawn by
+  `tools/steam-artwork.py` (portrait, wide, hero, logo, icon) embedded in
+  `rk-launcher` and written to `<app dir>/steam`, copied to
+  `config/grid/<id>{p,,_hero,_logo}.png` only where the player has none
+  and removed with the entry only when unchanged.
+- Next: the controller work (ConsolePortLK, a Steam Input layout).
 - To check on the Deck: Steam Input and the overlay in the game started by
   the launcher under Game Mode; the launcher window in gamescope while the
   servers start.

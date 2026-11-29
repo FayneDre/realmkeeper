@@ -591,5 +591,19 @@
   "error.handoff.nothingToTake": "No newer game from another computer.",
   "error.handoff.launcherOlder": "This game was saved by RealmKeeper {version}: update the launcher on this computer first.",
   "error.handoff.updateFirst": "This realm has a server update waiting: update it, then take the game back.",
-  "error.handoff.unknown": "This shared realm is no longer in the handoff folder."
+  "error.handoff.unknown": "This shared realm is no longer in the handoff folder.",
+  "steam.short": "Add this realm to your Steam library to play it from Game Mode, with Steam Input and the overlay.",
+  "steam.inLibrary": "This realm is in your Steam library.",
+  "steam.body": "Steam starts RealmKeeper, which starts the servers, then the game; everything stops when you leave the game. Steam must be closed while the library is changed.",
+  "steam.add": "Add to Steam",
+  "steam.update": "Update in Steam",
+  "steam.remove": "Remove from Steam",
+  "steam.added": "Added: start Steam again to see it in your library.",
+  "steam.removed": "Removed from your Steam library.",
+  "error.steam.notInstalled": "Steam is not installed for this user.",
+  "error.steam.noUser": "No Steam account can be chosen: sign in to Steam once on this computer, then try again.",
+  "error.steam.running": "Steam is running: close it completely (Steam > Exit), then try again. Otherwise Steam would overwrite the change when it quits.",
+  "error.steam.damaged": "{path} cannot be read: your Steam shortcuts were not changed.",
+  "error.steam.failed": "Your Steam library could not be changed.",
+  "error.steam.unknownRealm": "Steam asked to play the realm {realm}, which is not installed any more. Remove its shortcut from Steam."
 }

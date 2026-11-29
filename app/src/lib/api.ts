@@ -323,6 +323,14 @@ export interface DatabaseConnection {
   password: string;
 }
 
+/** The realm as a non-Steam game (ADR 0032). */
+export interface SteamStatus {
+  /** Offered here: Linux with Steam installed. */
+  supported: boolean;
+  /** The Steam library has an entry playing this realm. */
+  added: boolean;
+}
+
 export interface FirewallStatus {
   /** Rules can be made on this system (Windows). */
   supported: boolean;
@@ -623,6 +631,12 @@ export const api = {
   deleteBackup: (id: string, name: string) => invoke<void>("delete_backup", { id, name }),
   restoreBackup: (id: string, name: string) => invoke<InstanceRecord>("restore_backup", { id, name }),
   openBackupsFolder: (id: string) => invoke<void>("open_backups_folder", { id }),
+  steamStatus: (id: string) => invoke<SteamStatus>("steam_status", { id }),
+  /** Adds (or updates) the realm's entry in the Steam library; refused while Steam runs. */
+  addToSteam: (id: string, name: string) => invoke<SteamStatus>("add_to_steam", { id, name }),
+  removeFromSteam: (id: string) => invoke<SteamStatus>("remove_from_steam", { id }),
+  /** The realm named by `--play <realm>` (a Steam shortcut), once. */
+  takePlayRequest: () => invoke<string | null>("take_play_request"),
   firewallStatus: (id: string) => invoke<FirewallStatus>("firewall_status", { id }),
   /** Windows asks for administrator rights. */
   allowFirewall: (id: string) => invoke<FirewallStatus>("allow_firewall", { id }),
@@ -677,6 +691,8 @@ export const events = {
     listen<HandoffEvent>("handoff", (e) => handler(e.payload)),
   appUpdate: (handler: (progress: AppUpdateProgress) => void): Promise<UnlistenFn> =>
     listen<AppUpdateProgress>("app-update", (e) => handler(e.payload)),
+  /** Another start of the launcher asked to play a realm (`takePlayRequest`). */
+  playRequest: (handler: () => void): Promise<UnlistenFn> => listen("play-request", () => handler()),
 };
 
 /** Window chrome: the launcher draws its own title bar (decorations off). */

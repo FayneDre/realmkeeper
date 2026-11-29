@@ -31,6 +31,7 @@ mod realm_backups;
 mod realm_firewall;
 pub mod realms;
 pub mod session;
+pub mod steam;
 mod uninstall;
 
 use std::collections::{BTreeMap, BTreeSet};

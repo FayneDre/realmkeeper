@@ -591,5 +591,19 @@
   "error.handoff.nothingToTake": "Aucune partie plus récente venant d'un autre PC.",
   "error.handoff.launcherOlder": "Cette partie a été enregistrée par RealmKeeper {version} : mets d'abord à jour le launcher sur ce PC.",
   "error.handoff.updateFirst": "Ce royaume a une mise à jour du serveur en attente : fais-la, puis reprends la partie.",
-  "error.handoff.unknown": "Ce royaume partagé n'est plus dans le dossier d'échange."
+  "error.handoff.unknown": "Ce royaume partagé n'est plus dans le dossier d'échange.",
+  "steam.short": "Ajoute ce royaume à ta bibliothèque Steam pour y jouer depuis le mode Jeu, avec Steam Input et l'overlay.",
+  "steam.inLibrary": "Ce royaume est dans ta bibliothèque Steam.",
+  "steam.body": "Steam lance RealmKeeper, qui démarre les serveurs puis le jeu ; tout s'arrête quand tu quittes le jeu. Steam doit être fermé pendant la modification de la bibliothèque.",
+  "steam.add": "Ajouter à Steam",
+  "steam.update": "Mettre à jour dans Steam",
+  "steam.remove": "Retirer de Steam",
+  "steam.added": "Ajouté : relance Steam pour le voir dans ta bibliothèque.",
+  "steam.removed": "Retiré de ta bibliothèque Steam.",
+  "error.steam.notInstalled": "Steam n'est pas installé pour cet utilisateur.",
+  "error.steam.noUser": "Aucun compte Steam ne peut être choisi : connecte-toi une fois à Steam sur cet ordinateur, puis réessaie.",
+  "error.steam.running": "Steam est ouvert : ferme-le complètement (Steam > Quitter), puis réessaie. Sinon Steam écraserait la modification en se fermant.",
+  "error.steam.damaged": "{path} est illisible : tes raccourcis Steam n'ont pas été modifiés.",
+  "error.steam.failed": "Ta bibliothèque Steam n'a pas pu être modifiée.",
+  "error.steam.unknownRealm": "Steam a demandé à jouer au royaume {realm}, qui n'est plus installé. Retire son raccourci de Steam."
 }
