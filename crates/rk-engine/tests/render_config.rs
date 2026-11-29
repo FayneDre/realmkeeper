@@ -123,3 +123,29 @@ async fn renders_in_place_and_undoes() {
     assert_eq!(siblings(&dir.path().join("inst")), ["configs"]);
     drop(held);
 }
+
+/// What 0.3.8 left when renaming `configs/` failed and so did its undo:
+/// the sealed new folder and the owner marker of that execution.
+#[tokio::test]
+async fn leftovers_of_the_folder_swap_are_cleaned() {
+    let dir = tempfile::tempdir().unwrap();
+    let (dist, inst) = (dir.path().join("bin"), dir.path().join("inst"));
+    let target = inst.join("configs");
+    fs::create_dir_all(&dist).unwrap();
+    fs::create_dir_all(inst.join("configs.rk-ready")).unwrap();
+    fs::create_dir_all(&target).unwrap();
+    fs::write(dist.join("world.conf.dist"), "Bots = 3000\n").unwrap();
+    fs::write(target.join("world.conf"), "Bots = 500\n").unwrap();
+    fs::write(inst.join("configs.rk-ready/world.conf"), "Bots = 3000\n").unwrap();
+    fs::write(inst.join("configs.rk-owner"), "an-older-run").unwrap();
+
+    let engine = Engine::new(dir.path().join("state"));
+    let op = render(&dist, &target, &["world.conf"], false);
+    let outcome = engine.run(&op, &(), &(), &CancelToken::new()).await;
+    assert_eq!(outcome.unwrap(), Outcome::Completed);
+    assert_eq!(
+        fs::read_to_string(target.join("world.conf")).unwrap(),
+        "Bots = 3000\n"
+    );
+    assert_eq!(siblings(&inst), ["configs"]);
+}

@@ -416,6 +416,7 @@ impl Launcher {
         let import_op = format!("import-{id}");
         match summary.unfinished.as_deref() {
             Some(op) if op == install::modules_operation_id(id) => {
+                self.repair_failed_rollback(op)?;
                 self.apply(record.clone(), &record, observer, cancel).await
             }
             // The data root was renamed or moved: the module operation
@@ -448,6 +449,28 @@ impl Launcher {
             }
             _ => Ok(record),
         }
+    }
+
+    /// A module change whose rollback failed (`RollbackFailed`) is refused by
+    /// the engine for ever (`NeedsRepair`), and its plan is gone: the record
+    /// was put back. When no started step changed a database (no world
+    /// rebuild), the realm's files are only configs, overlays and module
+    /// files, which the module operation writes again from the record:
+    /// the journal is forgotten and the change applied again from scratch,
+    /// like for a moved realm. With a rebuild started, it stays for support.
+    pub(crate) fn repair_failed_rollback(&self, op: &str) -> Result<()> {
+        let engine = Engine::new(self.layout.state());
+        let Some(journal) = engine.status(op)? else {
+            return Ok(());
+        };
+        let rebuilt = journal
+            .steps
+            .iter()
+            .any(|s| s.kind == "db-regenerate" && s.state != rk_engine::StepState::Pending);
+        if journal.status == rk_engine::Status::RollbackFailed && !rebuilt {
+            engine.forget(op)?;
+        }
+        Ok(())
     }
 
     /// Runs `modules-<id>` for a record just saved; puts `old` back if it fails.
