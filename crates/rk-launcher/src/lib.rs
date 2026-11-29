@@ -734,6 +734,44 @@ mod tests {
         ));
     }
 
+    /// A module change whose rollback failed at `render-config` (a folder
+    /// held open, 0.3.8) is forgotten so that resume applies it again; one
+    /// that started a world rebuild is left for support.
+    #[test]
+    fn failed_rollback_without_rebuild_is_forgotten() {
+        let root = tempfile::tempdir().unwrap();
+        let catalog = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../catalog");
+        let launcher = Launcher::open(&catalog, root.path()).unwrap();
+        let state = launcher.layout().state();
+        std::fs::create_dir_all(&state).unwrap();
+        let journal = |regenerate: &str| {
+            serde_json::json!({
+                "format": 1, "operation": "modules-x", "fingerprint": "f", "run": "r",
+                "status": "rollback-failed", "updated": 0,
+                "failure": "step 'render-config' failed",
+                "steps": [
+                    {"id": "servers-stopped", "kind": "check", "state": "done"},
+                    {"id": "db-start", "kind": "db-start", "state": "done"},
+                    {"id": "regenerate-world", "kind": "db-regenerate", "state": regenerate},
+                    {"id": "render-config", "kind": "render-config", "state": "failed"},
+                    {"id": "db-import", "kind": "run-tool", "state": "pending"},
+                ],
+            })
+            .to_string()
+        };
+        let path = state.join("modules-x.journal.json");
+        let engine = Engine::new(state.clone());
+
+        std::fs::write(&path, journal("pending")).unwrap();
+        assert!(engine.status("modules-x").unwrap().is_some());
+        launcher.repair_failed_rollback("modules-x").unwrap();
+        assert!(engine.status("modules-x").unwrap().is_none());
+
+        std::fs::write(&path, journal("done")).unwrap();
+        launcher.repair_failed_rollback("modules-x").unwrap();
+        assert!(engine.status("modules-x").unwrap().is_some());
+    }
+
     #[test]
     fn launcher_opens_the_real_catalog() {
         let root = tempfile::tempdir().unwrap();
