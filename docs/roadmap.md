@@ -148,6 +148,8 @@ Phase 6 goes on release by release, phase 7 proves a second emulator.
   MySQL 8.4 with ERROR 1046) (2026-11-25)
 - [x] RealmKeeper 0.3.8: database started alone for SQL tools (servers take it over),
   auction houses emptied from the AHBot options after a backup (ADR 0030) (2026-11-27)
+- [x] RealmKeeper 0.3.9: configs rendered in place (a folder held open by another program
+  no longer fails a realm change with "Access denied") (2026-11-29)
 
 ## Phase 7: second emulator prototype (started 2026-11-19, ADR 0024)
 

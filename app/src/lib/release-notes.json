@@ -1,4 +1,18 @@
 {
+  "0.3.9": {
+    "en": [
+      "Changing a realm setting no longer fails with \"Access denied\" on the configs folder when it is open in another program (an editor, an Explorer window); if a file is really locked, the message says which one to close. A change stopped by this error is finished with Resume."
+    ],
+    "fr": [
+      "Changer un réglage du royaume n'échoue plus avec « Accès refusé » sur le dossier configs quand il est ouvert dans un autre programme (éditeur, fenêtre de l'Explorateur) ; si un fichier est vraiment verrouillé, le message dit lequel fermer. Un changement arrêté par cette erreur se termine avec Reprendre."
+    ],
+    "de": [
+      "Eine Realm-Einstellung zu ändern scheitert nicht mehr mit „Zugriff verweigert“ auf dem Ordner configs, wenn er in einem anderen Programm geöffnet ist (Editor, Explorer-Fenster); ist eine Datei wirklich gesperrt, sagt die Meldung, welche du schließen musst. Eine durch diesen Fehler gestoppte Änderung wird mit Fortsetzen abgeschlossen."
+    ],
+    "es": [
+      "Cambiar un ajuste del reino ya no falla con «Acceso denegado» en la carpeta configs cuando está abierta en otro programa (un editor, una ventana del Explorador); si un archivo está realmente bloqueado, el mensaje dice cuál cerrar. Un cambio detenido por este error se termina con Reanudar."
+    ]
+  },
   "0.3.8": {
     "en": [
       "You can start only the database of a realm (Home, Servers panel), for example to open it with HeidiSQL: the Connection button gives the address, port, user and password. Start servers and Play then use it as it is; it cannot be stopped while the servers run.",
