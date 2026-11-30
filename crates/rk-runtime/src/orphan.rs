@@ -73,11 +73,20 @@ mod tests {
             .unwrap();
         record(&log, child.id()).unwrap();
 
+        // The leftover is seen as running the program (else the kill below
+        // would silently never happen and the test would wait the full 60 s).
+        assert!(
+            runs(child.id(), &program),
+            "pid {} not seen as running {}: {:?}",
+            child.id(),
+            program.display(),
+            std::fs::read_link(format!("/proc/{}/exe", child.id()))
+        );
         // Another program never matches: a reused pid is left alone.
         assert!(!runs(child.id(), Path::new("/bin/true")));
         end_leftover(&log, &program).await;
         let status = child.wait().unwrap();
-        assert!(!status.success());
+        assert!(!status.success(), "the leftover was not ended: {status:?}");
         assert!(!pid_file(&log).exists());
     }
 }
