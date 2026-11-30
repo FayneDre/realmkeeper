@@ -323,6 +323,7 @@ reduced in-game settings) unless the user asks.
 │  ├─ check-i18n.mjs         key and placeholder parity of every locale with en.json
 │  ├─ steam-artwork.py       Steam library artwork of the realm shortcuts (Pillow; output committed)
 │  ├─ test-guard.mjs         regression cases for the shell guard hook (npm run test:hooks)
+│  ├─ clean-target.mjs       keeps Cargo target/ under a size limit (SessionStart hook, npm run clean:target)
 │  ├─ ci/cdp.mjs, ci/ui-smoke.mjs   DevTools driver + UI smoke test (npm run test:ui)
 │  └─ git-hooks/             pre-commit / commit-msg logic (Node, cross-platform)
 ├─ .githooks/                git hook entry points (core.hooksPath, set by npm install)
@@ -353,6 +354,7 @@ reduced in-game settings) unless the user asks.
 |---|---|---|
 | `.claude/hooks/guard-shell.mjs` | before Bash/PowerShell | blocks AI attribution in commits, `--no-verify`, force push, `core.hooksPath` changes, private words |
 | `.claude/hooks/after-edit.mjs` | after Edit/Write | private-word scan; `catalog/` → schema validation; locales → i18n parity; `.rs` → rustfmt |
+| `tools/clean-target.mjs` | session start (background, once a day) | `target/` over 40 GB (`RK_TARGET_LIMIT_GB`): drops `incremental/` caches, then the largest profiles; skipped while cargo/rustc/rk runs; log `target/.rk-clean.log` |
 | `.githooks/pre-commit` | `git commit` | private words in staged diff; catalog / i18n / `cargo fmt --check` on relevant files |
 | `.githooks/commit-msg` | `git commit` | Conventional Commits; rejects AI co-author trailers and private words |
 
@@ -383,6 +385,7 @@ npm run test:unit                             # vitest: pure TypeScript of the a
 npm run validate:catalog                      # catalog JSON Schema + layout only
 npm run check:i18n                            # locale parity only (every locale vs en.json)
 npm run test:ui                               # UI smoke test (debug app built with the ui-smoke.mjs config)
+npm run clean:target                          # shrink target/ now if over the limit (--dry-run / --limit <GB> via node tools/clean-target.mjs)
 cargo test --workspace                        # Rust tests, incl. the real catalog
 cargo clippy --workspace --all-targets -- -D warnings
 cargo fmt --all
