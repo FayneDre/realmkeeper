@@ -11,6 +11,10 @@ pub struct Tray {
     show: MenuItem<Wry>,
     stop: MenuItem<Wry>,
     quit: MenuItem<Wry>,
+    /// False when the system could not show the icon (on Linux, no
+    /// `libayatana-appindicator3` / `libappindicator3`): the launcher then
+    /// minimises instead of hiding, so its window can always come back.
+    shown: bool,
 }
 
 impl Tray {
@@ -50,8 +54,23 @@ pub fn create(app: &AppHandle) -> tauri::Result<Tray> {
     if let Some(icon) = app.default_window_icon() {
         builder = builder.icon(icon.clone());
     }
-    builder.build(app)?;
-    Ok(Tray { show, stop, quit })
+    // On Linux the icon library is loaded at run time and its loader panics
+    // when the system has none (SteamOS ships neither): the launcher must
+    // still start, without the icon.
+    let shown = match std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| builder.build(app)))
+    {
+        Ok(result) => result.map(|_| true)?,
+        Err(_) => {
+            eprintln!("realmkeeper: no notification area icon (system library missing)");
+            false
+        }
+    };
+    Ok(Tray {
+        show,
+        stop,
+        quit,
+        shown,
+    })
 }
 
 /// Shows the launcher window again, in front.
@@ -63,9 +82,15 @@ pub fn show_main(app: &AppHandle) {
     }
 }
 
-/// Hides the launcher window (the tray icon brings it back).
+/// Hides the launcher window (the tray icon brings it back), or minimises it
+/// when there is no tray icon.
 pub fn hide_main(app: &AppHandle) {
+    let shown = app.try_state::<Tray>().is_some_and(|tray| tray.shown);
     if let Some(window) = app.get_webview_window("main") {
-        let _ = window.hide();
+        let _ = if shown {
+            window.hide()
+        } else {
+            window.minimize()
+        };
     }
 }
