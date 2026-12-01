@@ -32,6 +32,7 @@
   import { loadPreferences } from "./lib/preferences.svelte";
   import { i18n, t, type MessageKey } from "./lib/i18n/i18n.svelte";
   import { processLabel } from "./lib/labels";
+  import { installNavigation } from "./lib/nav";
 
   type CatalogState =
     | { status: "loading" }
@@ -114,6 +115,21 @@
   }
 
   let optionsOpen = $state(false);
+
+  // Controller and arrow keys (ADR 0033): shoulder buttons change the tab
+  // (enabled ones only) or the game version.
+  $effect(() =>
+    installNavigation(({ kind, delta }) => {
+      if (kind === "tab") {
+        const enabled = TABS.filter(tabEnabled);
+        const at = enabled.findIndex((item) => item.id === tab);
+        tab = enabled[(at + delta + enabled.length) % enabled.length]?.id ?? "home";
+      } else if (realms.length > 1) {
+        const at = realms.findIndex((r) => r.id === realm?.id);
+        selectedId = realms[(at + delta + realms.length) % realms.length]?.id ?? selectedId;
+      }
+    }, () => void api.openSteamKeyboard().catch(() => false)),
+  );
 
   $effect(() => {
     if (!inDesktopApp()) {
@@ -289,6 +305,14 @@
 
       <footer>
         <small class="notice" title={t("footer.disclaimer")}>{t("footer.short")}</small>
+        <!-- In place of the notice while a controller is in use (ADR 0033). -->
+        <small class="pad-hints" aria-hidden="true">
+          <span><b>A</b> {t("pad.press")}</span>
+          <span><b>B</b> {t("pad.back")}</span>
+          <span><b>LB</b>/<b>RB</b> {t("pad.tabs")}</span>
+          <span><b>LT</b>/<b>RT</b> {t("pad.version")}</span>
+          <span><b>Steam</b> + <b>X</b> {t("pad.keyboard")}</span>
+        </small>
         {#if inDesktopApp()}
           <button
             class="footer-link"
@@ -676,12 +700,32 @@
     color: var(--text-muted);
   }
 
-  .notice {
+  .notice,
+  .pad-hints {
     flex: 1;
     min-width: 0;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
+  }
+
+  /* The same line shows the controller's buttons while one is in use. */
+  .pad-hints {
+    display: none;
+    gap: var(--space-4);
+  }
+
+  .pad-hints b {
+    color: var(--title);
+    font-weight: 600;
+  }
+
+  :global(.nav-pad) .notice {
+    display: none;
+  }
+
+  :global(.nav-pad) .pad-hints {
+    display: flex;
   }
 
   footer a,

@@ -4,9 +4,10 @@
 //! The shortcut starts the launcher itself with `--play <realm>` (the
 //! servers start, then the game through Proton, and everything stops when
 //! the game exits), so it is a native program for Steam: no compatibility
-//! tool to set. It is written in `userdata/<user>/config/shortcuts.vdf`
-//! only while Steam is closed: a running Steam keeps its own copy and
-//! writes it back when it exits.
+//! tool to set. The launcher's own entry (ADR 0033) has no launch options
+//! and opens the launcher for Game Mode. Entries are written in
+//! `userdata/<user>/config/shortcuts.vdf` only while Steam is closed: a
+//! running Steam keeps its own copy and writes it back when it exits.
 
 use std::path::{Path, PathBuf};
 
@@ -48,20 +49,21 @@ fn io(path: &Path) -> impl FnOnce(std::io::Error) -> SteamError + '_ {
 /// What the shortcut starts.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Shortcut {
-    /// Name in the Steam library (the realm's name).
+    /// Name in the Steam library (the realm's name, or "RealmKeeper").
     pub name: String,
     /// The launcher program (on Linux the AppImage file itself, `$APPIMAGE`).
     pub exe: PathBuf,
     /// The realm it plays: the shortcut's identity (`--play <realm>`), so a
-    /// renamed realm or a moved launcher updates the same entry.
-    pub realm: String,
+    /// renamed realm or a moved launcher updates the same entry. `None`: the
+    /// launcher's own entry (no launch options, ADR 0033).
+    pub realm: Option<String>,
     /// Image shown for it, if any.
     pub icon: Option<PathBuf>,
 }
 
 impl Shortcut {
     fn launch_options(&self) -> String {
-        format!("--play {}", self.realm)
+        launch_options(self.realm.as_deref())
     }
 
     fn quoted_exe(&self) -> String {
@@ -72,6 +74,12 @@ impl Shortcut {
         let dir = self.exe.parent().unwrap_or(Path::new("/"));
         format!("\"{}\"", dir.display())
     }
+}
+
+/// Launch options of the entry playing `realm`, or of the launcher's own
+/// entry (`None`: none at all).
+fn launch_options(realm: Option<&str>) -> String {
+    realm.map(|r| format!("--play {r}")).unwrap_or_default()
 }
 
 /// Id Steam gives a non-Steam game, from its target and name (as Steam
@@ -173,13 +181,14 @@ pub fn upsert(
     Ok((binvdf::write(&root), id))
 }
 
-/// Ids of the entries playing `realm` (normally one).
-pub fn ids(file: &[u8], realm: &str) -> Result<Vec<u32>, binvdf::VdfError> {
+/// Ids of the entries playing `realm` (normally one; `None`: the
+/// launcher's own entry).
+pub fn ids(file: &[u8], realm: Option<&str>) -> Result<Vec<u32>, binvdf::VdfError> {
     let root = binvdf::parse(file)?;
     let Some(Value::Map(list)) = binvdf::get(&root, "shortcuts") else {
         return Ok(Vec::new());
     };
-    let options = format!("--play {realm}");
+    let options = launch_options(realm);
     Ok(list
         .iter()
         .filter(|(_, entry)| plays(entry, &options))
@@ -193,13 +202,14 @@ pub fn ids(file: &[u8], realm: &str) -> Result<Vec<u32>, binvdf::VdfError> {
         .collect())
 }
 
-/// Removes the entries playing `realm`; `None` when there is none.
-pub fn remove(file: &[u8], realm: &str) -> Result<Option<Vec<u8>>, binvdf::VdfError> {
+/// Removes the entries playing `realm` (`None`: the launcher's own entry);
+/// `None` when there is none.
+pub fn remove(file: &[u8], realm: Option<&str>) -> Result<Option<Vec<u8>>, binvdf::VdfError> {
     let mut root = binvdf::parse(file)?;
     let Some(Value::Map(list)) = binvdf::get(&root, "shortcuts") else {
         return Ok(None);
     };
-    let options = format!("--play {realm}");
+    let options = launch_options(realm);
     let kept: Map = list
         .iter()
         .filter(|(_, entry)| !plays(entry, &options))
@@ -324,9 +334,10 @@ fn damaged(path: &Path) -> impl FnOnce(binvdf::VdfError) -> SteamError + '_ {
     }
 }
 
-/// Id of the shortcut playing `realm`, if the Steam library has one
-/// (readable while Steam runs: only writing is refused).
-pub fn find(realm: &str) -> Result<Option<u32>, SteamError> {
+/// Id of the shortcut playing `realm` (`None`: the launcher's own entry),
+/// if the Steam library has one (readable while Steam runs: only writing is
+/// refused).
+pub fn find(realm: Option<&str>) -> Result<Option<u32>, SteamError> {
     let (_, path) = match locate() {
         Ok(found) => found,
         Err(SteamError::NotInstalled | SteamError::NoUser) => return Ok(None),
@@ -373,10 +384,10 @@ fn grid_dir(shortcuts: &Path) -> PathBuf {
     shortcuts.parent().unwrap_or(Path::new(".")).join("grid")
 }
 
-/// Removes the shortcuts playing `realm` (refused while Steam runs) and
-/// the artwork the launcher put there (pictures the player chose stay);
-/// whether one was there.
-pub fn delete(realm: &str, artwork: Artwork) -> Result<bool, SteamError> {
+/// Removes the shortcuts playing `realm` (`None`: the launcher's own entry;
+/// refused while Steam runs) and the artwork the launcher put there
+/// (pictures the player chose stay); whether one was there.
+pub fn delete(realm: Option<&str>, artwork: Artwork) -> Result<bool, SteamError> {
     let (home, path) = match locate() {
         Ok(found) => found,
         Err(SteamError::NotInstalled | SteamError::NoUser) => return Ok(false),
@@ -429,7 +440,7 @@ mod tests {
         Shortcut {
             name: name.into(),
             exe: PathBuf::from("/home/deck/Applications/RealmKeeper.AppImage"),
-            realm: realm.into(),
+            realm: Some(realm.into()),
             icon: None,
         }
     }
@@ -537,18 +548,42 @@ mod tests {
                 })
                 .unwrap()
         );
-        assert_eq!(ids(&with_ours, "solo").unwrap().len(), 1);
-        assert!(ids(&bytes, "solo").unwrap().is_empty());
+        assert_eq!(ids(&with_ours, Some("solo")).unwrap().len(), 1);
+        assert!(ids(&bytes, Some("solo")).unwrap().is_empty());
         // Removing ours gives the file back.
-        assert_eq!(remove(&with_ours, "solo").unwrap().unwrap(), bytes);
-        assert_eq!(remove(&bytes, "solo").unwrap(), None);
+        assert_eq!(remove(&with_ours, Some("solo")).unwrap().unwrap(), bytes);
+        assert_eq!(remove(&bytes, Some("solo")).unwrap(), None);
+    }
+
+    #[test]
+    fn the_launchers_own_entry_has_no_options_and_is_apart_from_the_realms() {
+        let (with_realm, realm_id) = upsert(None, &realm("Azeroth", "solo")).unwrap();
+        let launcher = Shortcut {
+            name: "RealmKeeper".into(),
+            realm: None,
+            ..realm("", "")
+        };
+        let (both, id) = upsert(Some(&with_realm), &launcher).unwrap();
+        assert_ne!(id, realm_id);
+        let list = entries(&both);
+        assert_eq!(list.len(), 2);
+        assert_eq!(
+            field(&list[1].1, "LaunchOptions"),
+            &Value::Str(String::new())
+        );
+        assert_eq!(ids(&both, None).unwrap(), vec![id]);
+        assert_eq!(ids(&both, Some("solo")).unwrap(), vec![realm_id]);
+        // Adding it again updates the same entry.
+        assert_eq!(upsert(Some(&both), &launcher).unwrap(), (both.clone(), id));
+        // Removing it leaves the realm's entry.
+        assert_eq!(remove(&both, None).unwrap().unwrap(), with_realm);
     }
 
     #[test]
     fn removal_renumbers_the_remaining_entries() {
         let (a, _) = upsert(None, &realm("A", "a")).unwrap();
         let (ab, _) = upsert(Some(&a), &realm("B", "b")).unwrap();
-        let list = entries(&remove(&ab, "a").unwrap().unwrap());
+        let list = entries(&remove(&ab, Some("a")).unwrap().unwrap());
         assert_eq!(list.len(), 1);
         assert_eq!(list[0].0, "0");
         assert_eq!(field(&list[0].1, "AppName"), &Value::Str("B".into()));

@@ -635,6 +635,12 @@ export const api = {
   /** Adds (or updates) the realm's entry in the Steam library; refused while Steam runs. */
   addToSteam: (id: string, name: string) => invoke<SteamStatus>("add_to_steam", { id, name }),
   removeFromSteam: (id: string) => invoke<SteamStatus>("remove_from_steam", { id }),
+  /** The launcher itself in the Steam library, for Game Mode (ADR 0033). */
+  launcherSteamStatus: () => invoke<SteamStatus>("launcher_steam_status"),
+  /** Steam's on-screen keyboard (Game Mode only); whether it was asked. */
+  openSteamKeyboard: () => invoke<boolean>("open_steam_keyboard"),
+  addLauncherToSteam: () => invoke<SteamStatus>("add_launcher_to_steam"),
+  removeLauncherFromSteam: () => invoke<SteamStatus>("remove_launcher_from_steam"),
   /** The realm named by `--play <realm>` (a Steam shortcut), once. */
   takePlayRequest: () => invoke<string | null>("take_play_request"),
   firewallStatus: (id: string) => invoke<FirewallStatus>("firewall_status", { id }),

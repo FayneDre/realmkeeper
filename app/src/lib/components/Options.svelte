@@ -1,8 +1,9 @@
 <script lang="ts">
   // The launcher's own options (not a realm's), opened from the title bar:
-  // what happens when the game starts and closes, automatic backups. Each
-  // change is saved at once in preferences.json.
-  import { asCommandError, type CommandError, type Preferences } from "../api";
+  // what happens when the game starts and closes, automatic backups, the
+  // launcher in the Steam library (ADR 0033). Each change is saved at once
+  // in preferences.json.
+  import { api, asCommandError, type CommandError, type Preferences, type SteamStatus } from "../api";
   import { i18n, LOCALES, t, type Locale, type MessageKey } from "../i18n/i18n.svelte";
   import { preferences } from "../preferences.svelte";
   import Modal from "./Modal.svelte";
@@ -26,6 +27,29 @@
     { title: "options.play", items: PLAY },
     { title: "options.backups", items: BACKUPS },
   ];
+
+  /** The launcher itself in the Steam library, for Game Mode: Linux with Steam only. */
+  let steam = $state<SteamStatus | null>(null);
+  let steamBusy = $state(false);
+  $effect(() => {
+    api
+      .launcherSteamStatus()
+      .then((status) => (steam = status))
+      .catch(() => {});
+  });
+  async function changeSteam(add: boolean) {
+    error = null;
+    saved = null;
+    steamBusy = true;
+    try {
+      steam = await (add ? api.addLauncherToSteam() : api.removeLauncherFromSteam());
+      saved = add ? t("steam.added") : t("steam.removed");
+    } catch (raw) {
+      error = asCommandError(raw);
+    } finally {
+      steamBusy = false;
+    }
+  }
 
   async function change(key: Key, value: boolean) {
     error = null;
@@ -73,6 +97,20 @@
   {:else}
     <p class="muted">{t("modules.loading")}</p>
   {/if}
+  {#if steam?.supported}
+    <h4>{t("options.steam")}</h4>
+    <p class="muted">{steam.added ? t("steam.launcherInLibrary") : t("steam.launcherShort")}</p>
+    <div class="row">
+      <button class="btn" disabled={steamBusy} title={t("steam.launcherBody")} onclick={() => void changeSteam(true)}>
+        {steam.added ? t("steam.update") : t("steam.add")}
+      </button>
+      {#if steam.added}
+        <button class="btn" disabled={steamBusy} onclick={() => void changeSteam(false)}>
+          {t("steam.remove")}
+        </button>
+      {/if}
+    </div>
+  {/if}
 </Modal>
 <Notify text={saved} />
 <Notify {error} />
@@ -104,6 +142,12 @@
 
   .option input {
     margin-top: 0.2em;
+  }
+
+  .row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
   }
 
   .option span {

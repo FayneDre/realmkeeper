@@ -216,7 +216,8 @@ enum Command {
         command: FirewallCommand,
     },
     /// The realm as a non-Steam game (ADR 0032, Linux): Steam starts the
-    /// launcher with `--play <realm>`. Steam must be closed to add or remove.
+    /// launcher with `--play <realm>`; or the launcher itself, for Game Mode
+    /// (ADR 0033). Steam must be closed to add or remove.
     Steam {
         #[command(subcommand)]
         command: SteamCommand,
@@ -257,6 +258,15 @@ enum DbCommand {
 
 #[derive(Subcommand)]
 enum SteamCommand {
+    /// Add the launcher itself to the Steam library (opened from Game Mode),
+    /// or update its entry.
+    AddLauncher {
+        /// The launcher program it starts (the AppImage), not `rk`.
+        #[arg(long)]
+        exe: PathBuf,
+    },
+    /// Remove the launcher's own entry.
+    RemoveLauncher,
     /// Whether the Steam library has an entry playing the realm.
     Show {
         instance: String,
@@ -1625,6 +1635,19 @@ fn main() -> Result<ExitCode> {
         }
         Command::Steam { command } => {
             let (instance, launcher) = match command {
+                SteamCommand::AddLauncher { exe } => {
+                    rk_launcher::steam::add_launcher_to_steam(Some(&exe))?;
+                    println!("RealmKeeper: in the Steam library");
+                    return Ok(ExitCode::SUCCESS);
+                }
+                SteamCommand::RemoveLauncher => {
+                    if rk_launcher::steam::remove_launcher_from_steam()? {
+                        println!("RealmKeeper: removed from the Steam library");
+                    } else {
+                        println!("RealmKeeper: no entry to remove");
+                    }
+                    return Ok(ExitCode::SUCCESS);
+                }
                 SteamCommand::Show {
                     instance,
                     catalog,

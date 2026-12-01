@@ -150,6 +150,13 @@ button {
   outline-offset: 2px;
 }
 
+/* Moving with a controller or the arrows (ADR 0033): the focused control
+   always shows, even when focus() did not count as a keyboard move. */
+.nav-keys :focus {
+  outline: 2px solid var(--accent-strong);
+  outline-offset: 2px;
+}
+
 /* Players who ask their system for less motion get none. */
 @media (prefers-reduced-motion: reduce) {
   *,

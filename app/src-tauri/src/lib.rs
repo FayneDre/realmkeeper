@@ -45,6 +45,8 @@ pub fn run() {
             app.manage(state);
             app.manage(tray::create(app.handle())?);
             commands::send_unsent_realms(app.handle());
+            #[cfg(unix)]
+            stop_on_signals(app.handle().clone());
             if let Some(window) = app.get_webview_window("main") {
                 let _ = fit_to_screen(&window);
             }
@@ -137,6 +139,10 @@ pub fn run() {
             commands::steam_status,
             commands::add_to_steam,
             commands::remove_from_steam,
+            commands::launcher_steam_status,
+            commands::open_steam_keyboard,
+            commands::add_launcher_to_steam,
+            commands::remove_launcher_from_steam,
         ])
         .build(tauri::generate_context!())
         .expect("error while building RealmKeeper")
@@ -166,6 +172,37 @@ pub fn request_exit(app: &AppHandle) {
     tauri::async_runtime::spawn(async move {
         app.state::<commands::AppState>().shutdown().await;
         app.exit(0);
+    });
+}
+
+/// SIGTERM, SIGINT and SIGHUP (Steam's "Exit game" in Game Mode, a
+/// terminal closed, Ctrl+C) are a request to quit like closing the window:
+/// the servers still running stop cleanly first (ADR 0033). Later signals
+/// while that stop runs change nothing.
+#[cfg(unix)]
+fn stop_on_signals(app: AppHandle) {
+    use tokio::signal::unix::{signal, SignalKind};
+    tauri::async_runtime::spawn(async move {
+        let (Ok(mut term), Ok(mut int), Ok(mut hup)) = (
+            signal(SignalKind::terminate()),
+            signal(SignalKind::interrupt()),
+            signal(SignalKind::hangup()),
+        ) else {
+            eprintln!("cannot watch the stop signals");
+            return;
+        };
+        let mut asked = false;
+        loop {
+            tokio::select! {
+                _ = term.recv() => {}
+                _ = int.recv() => {}
+                _ = hup.recv() => {}
+            }
+            if !asked {
+                asked = true;
+                request_exit(&app);
+            }
+        }
     });
 }
 

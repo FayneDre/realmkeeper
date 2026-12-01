@@ -288,6 +288,13 @@ Update this table when a fact is (re)verified; date it.
   forwards `--play`), exits after the realm's clean stop when started with
   `--play`; Home "Add to Steam"; artwork from `tools/steam-artwork.py`
   embedded in `rk-launcher` (`assets/steam`), never over the player's own.
+- **0033** (Proposed) Launcher in Steam Game Mode: the launcher's own Steam
+  entry (tag `RealmKeeper`, no launch options; Options window, `rk steam
+  add-launcher|remove-launcher`); controller and arrow-key navigation
+  (`app/src/lib/nav.ts`: spatial focus moves inside the open modal, Gamepad
+  API standard mapping, A press, B Escape, LB/RB tabs, LT/RT game versions);
+  SIGTERM/SIGINT/SIGHUP = clean stop; MySQL in its own process group.
+  To measure on the Deck: what Steam's "Exit game" sends and when it kills.
 - Scope v1: solo + LAN; Internet later. Linux (ADR 0031) in progress; macOS later.
 
 Never re-propose rejected options (MariaDB, Docker/WSL2, per-combination builds,
@@ -413,6 +420,7 @@ cargo run -p rk-cli -- join <address>        # point the client at a LAN host an
 cargo run -p rk-cli -- diagnostic            # support report (redacted), ADR 0018
 cargo run -p rk-cli -- firewall show|allow|remove <id>   # LAN firewall rule (allow/remove ask for elevation), ADR 0022
 cargo run -p rk-cli -- steam show|remove <id> | add <id> --exe <AppImage> [--name <n>]   # Steam shortcut (Linux, Steam closed), ADR 0032
+cargo run -p rk-cli -- steam add-launcher --exe <AppImage> | remove-launcher   # the launcher itself for Game Mode, ADR 0033
 cargo run -p rk-cli -- db start|stop <id>    # the realm's MySQL alone (start: foreground, Enter or Ctrl+C stops), ADR 0030
 cargo run -p rk-cli -- maintenance <id> <module> <action> --yes   # module cleanup, e.g. mod-ah-bot clear-auctions (backup first), ADR 0030
 node tools/ci/auth-client.mjs --self-test | --login <user> <password>   # SRP6 logon client of the smoke test

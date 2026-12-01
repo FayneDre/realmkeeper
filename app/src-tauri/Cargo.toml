@@ -32,6 +32,10 @@ tauri-plugin-updater.workspace = true
 tauri-plugin-window-state.workspace = true
 tokio.workspace = true
 
+# Outside stop requests (Steam's "Exit game", ADR 0033) become clean stops.
+[target.'cfg(unix)'.dependencies]
+tokio = { workspace = true, features = ["signal"] }
+
 [target.'cfg(windows)'.dependencies]
 windows-sys = { workspace = true, features = [
   "Win32_Foundation",

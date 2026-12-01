@@ -189,5 +189,6 @@ that an emulator is data + a driver.
 - [x] Client as a Steam shortcut (ADR 0032, proposed): `shortcuts.vdf` codec and entry, `--play` + single instance in the app, Home action "Add to Steam", artwork, removal at uninstall, `rk steam` (2026-11-29; Steam Input and Game Mode to verify on the Deck)
 - [x] AppImage + updater in `release-app.yml` (`linux-x86_64` feed entry), test AppImage from a CI run on demand (first build 2026-11-28)
 - [x] Cross-platform restore in CI: `restore-on-linux` / `restore-on-windows` replay the other platform's round B player data (green 2026-11-28, Playerbots database included)
+- [x] Launcher in Game Mode (ADR 0033, proposed): launcher's own Steam entry, controller and arrow-key navigation, outside stop signals as clean stops, MySQL in its own process group (2026-12-01; Gamepad API in the AppImage and Steam's "Exit game" to measure on the Deck)
 - [ ] Handoff Windows <-> Deck verified (Syncthing folder)
 - [ ] Later: action bars per computer, controller (ConsolePortLK + Steam Input)

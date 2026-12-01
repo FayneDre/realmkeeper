@@ -1931,6 +1931,31 @@ pub async fn remove_from_steam(
     launcher.steam_status(&id).map_err(ui)
 }
 
+/// Steam's on-screen keyboard for a text field, in Game Mode only (ADR 0033).
+#[tauri::command]
+pub fn open_steam_keyboard() -> bool {
+    crate::os::open_steam_keyboard()
+}
+
+/// Whether the launcher itself is in the Steam library (ADR 0033).
+#[tauri::command]
+pub async fn launcher_steam_status() -> Result<rk_launcher::steam::SteamStatus> {
+    rk_launcher::steam::launcher_steam_status().map_err(ui)
+}
+
+/// Adds the launcher itself to the Steam library, for Game Mode (Steam closed).
+#[tauri::command]
+pub async fn add_launcher_to_steam() -> Result<rk_launcher::steam::SteamStatus> {
+    rk_launcher::steam::add_launcher_to_steam(None).map_err(ui)?;
+    rk_launcher::steam::launcher_steam_status().map_err(ui)
+}
+
+#[tauri::command]
+pub async fn remove_launcher_from_steam() -> Result<rk_launcher::steam::SteamStatus> {
+    rk_launcher::steam::remove_launcher_from_steam().map_err(ui)?;
+    rk_launcher::steam::launcher_steam_status().map_err(ui)
+}
+
 #[cfg(test)]
 mod play_tests {
     use super::play_argument;

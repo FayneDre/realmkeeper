@@ -141,6 +141,39 @@ pub fn block_shutdown(window: &tauri::WebviewWindow, reason: Option<&str>) {
 #[cfg(not(windows))]
 pub fn block_shutdown(_window: &tauri::WebviewWindow, _reason: Option<&str>) {}
 
+/// Opens Steam's on-screen keyboard when the launcher runs in Steam Game
+/// Mode (gamescope), for a text field chosen with the controller (ADR 0033);
+/// whether it was asked. Elsewhere the player has a keyboard (or Steam + X).
+#[cfg(target_os = "linux")]
+pub fn open_steam_keyboard() -> bool {
+    let game_mode = std::env::var_os("GAMESCOPE_WAYLAND_DISPLAY").is_some()
+        || std::env::var("XDG_CURRENT_DESKTOP")
+            .is_ok_and(|d| d.to_ascii_lowercase().contains("gamescope"));
+    if !game_mode {
+        return false;
+    }
+    // Steam handles its own URL; `steam <url>` hands it to the running client.
+    for program in ["steam", "xdg-open"] {
+        let started = std::process::Command::new(program)
+            .arg("steam://open/keyboard")
+            .stdin(std::process::Stdio::null())
+            .stdout(std::process::Stdio::null())
+            .stderr(std::process::Stdio::null())
+            .spawn();
+        if let Ok(mut child) = started {
+            // Reaped in the background: it hands the URL over and exits.
+            std::thread::spawn(move || child.wait());
+            return true;
+        }
+    }
+    false
+}
+
+#[cfg(not(target_os = "linux"))]
+pub fn open_steam_keyboard() -> bool {
+    false
+}
+
 #[cfg(windows)]
 fn wide(text: &str) -> Vec<u16> {
     text.encode_utf16().chain(std::iter::once(0)).collect()

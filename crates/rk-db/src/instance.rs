@@ -265,6 +265,11 @@ impl Instance {
         }
         self.write_config()?;
         let mut mysqld = command(&self.binaries.mysqld);
+        // Own process group: a signal sent to the launcher's group (Ctrl+C,
+        // Steam's "Exit game", ADR 0033) reaches the launcher only, which
+        // stops the servers before MySQL.
+        #[cfg(unix)]
+        mysqld.process_group(0);
         mysqld.arg(format!("--defaults-file={}", self.config_file().display()));
         if let Some(init_file) = init_file {
             mysqld.arg(format!("--init-file={}", init_file.display()));

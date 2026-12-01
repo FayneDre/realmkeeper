@@ -37,6 +37,7 @@ A changed decision gets a new ADR that supersedes the old one.
 | [0030](0030-database-alone-and-module-cleanups.md) | Database started alone (SQL tools; servers take it over, stop refused while they run) and module cleanups run by hand (`maintenance`: empty a table after a backup; AHBot auctions) | Accepted |
 | [0031](0031-linux-and-the-steam-deck.md) | Linux and the Steam Deck: `linux-x86_64` server builds in CI (bundled libraries, Arch container smoke test), platform-independent source key for handoff, MySQL minimal tarball, client through Proton, AppImage | Proposed |
 | [0032](0032-steam-shortcut.md) | The realm as a Steam shortcut: the launcher with `--play <realm>` as a non-Steam game, `shortcuts.vdf` edited losslessly while Steam is closed | Proposed |
+| [0033](0033-launcher-in-game-mode.md) | The launcher in Steam Game Mode: a launcher entry in the Steam library, controller and arrow-key navigation, outside stop requests as clean stops | Proposed |
 
 Template:
 

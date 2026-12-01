@@ -1,6 +1,7 @@
 //! The realm as a non-Steam game (ADR 0032): Game Mode, Steam Input and
 //! the overlay on a Steam Deck. The entry starts this launcher with
-//! `--play <realm>`; `rk_client::steam` edits Steam's file.
+//! `--play <realm>`; the launcher's own entry (ADR 0033) opens it in Game
+//! Mode. `rk_client::steam` edits Steam's file.
 
 use std::path::{Path, PathBuf};
 
@@ -80,7 +81,7 @@ impl Launcher {
     pub fn steam_status(&self, id: &str) -> Result<SteamStatus> {
         self.instance(id)?;
         let supported = cfg!(target_os = "linux") && steam::installed();
-        let added = supported && steam::find(id)?.is_some();
+        let added = supported && steam::find(Some(id))?.is_some();
         Ok(SteamStatus { supported, added })
     }
 
@@ -99,7 +100,7 @@ impl Launcher {
             &Shortcut {
                 name: name.to_owned(),
                 exe,
-                realm: id.to_owned(),
+                realm: Some(id.to_owned()),
                 icon: Some(icon),
             },
             &refs,
@@ -110,12 +111,50 @@ impl Launcher {
     /// Removes the realm's entry from the Steam library (Steam closed);
     /// whether there was one.
     pub fn remove_from_steam(&self, id: &str) -> Result<bool> {
-        remove_shortcut(id)
+        remove_shortcut(Some(id))
     }
 }
 
-/// Removes the entries playing `id` and the launcher's artwork of them.
-pub(crate) fn remove_shortcut(id: &str) -> Result<bool> {
+/// Name of the launcher's own entry in the Steam library.
+pub const LAUNCHER_ENTRY: &str = "RealmKeeper";
+
+/// Whether the launcher's own entry can be added here, and is.
+pub fn launcher_steam_status() -> Result<SteamStatus> {
+    let supported = cfg!(target_os = "linux") && steam::installed();
+    let added = supported && steam::find(None)?.is_some();
+    Ok(SteamStatus { supported, added })
+}
+
+/// Adds the launcher itself to the Steam library (ADR 0033: opened from
+/// Game Mode, no launch options), or updates its entry. Steam must be
+/// closed. `exe` is the launcher program (default: this one).
+pub fn add_launcher_to_steam(exe: Option<&Path>) -> Result<()> {
+    let exe = exe
+        .map(Path::to_path_buf)
+        .or_else(launcher_program)
+        .ok_or_else(|| LauncherError::Invalid("the launcher program cannot be found".into()))?;
+    let (artwork, icon) = artwork_files(&steam_dir())?;
+    let refs: Vec<(&str, &Path)> = artwork.iter().map(|(s, p)| (*s, p.as_path())).collect();
+    steam::add(
+        &Shortcut {
+            name: LAUNCHER_ENTRY.to_owned(),
+            exe,
+            realm: None,
+            icon: Some(icon),
+        },
+        &refs,
+    )?;
+    Ok(())
+}
+
+/// Removes the launcher's own entry (Steam closed); whether there was one.
+pub fn remove_launcher_from_steam() -> Result<bool> {
+    remove_shortcut(None)
+}
+
+/// Removes the entries playing `id` (`None`: the launcher's own entry) and
+/// the launcher's artwork of them.
+pub(crate) fn remove_shortcut(id: Option<&str>) -> Result<bool> {
     if !cfg!(target_os = "linux") {
         return Ok(false);
     }
