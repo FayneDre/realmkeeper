@@ -19,6 +19,7 @@ et colle-le dans le signalement : tes dossiers personnels y sont masqués.
 - [Plusieurs royaumes, changer de PC](#realms)
 - [Jouer sur un autre PC](#handoff)
 - [Jouer en réseau local](#lan)
+- [Steam Deck et mode Jeu](#steam-deck)
 - [Panneau MJ et comptes](#gm)
 - [Avancé : la base de données du royaume](#database)
 - [Autre chose](#other)
@@ -245,6 +246,29 @@ n'est perdu quand l'une s'arrête.
   Réseau et Internet > ta connexion, et choisis **Réseau privé**.
 - Les options de module qui ajoutent des fichiers au client (patchs,
   addons) doivent aussi être installées dans le dossier de jeu des amis.
+
+<a id="steam-deck"></a>
+## Steam Deck et mode Jeu
+
+- Sous Linux, **Options** (roue dentée, en haut à droite) > **Steam** >
+  **Ajouter à Steam** met RealmKeeper lui-même dans ta bibliothèque Steam.
+  Ferme Steam d'abord : il écraserait la modification. Relance Steam pour
+  le voir.
+- Ouvre-le depuis le mode Jeu, puis déplace-toi à la manette : croix ou
+  stick gauche pour te déplacer, **A** pour valider, **B** pour revenir ou
+  fermer une fenêtre, **LB**/**RB** pour les onglets, **LT**/**RT** pour la
+  version du jeu. Tant que tu utilises la manette, la ligne du bas du
+  launcher rappelle ces boutons.
+- Dans un champ texte (nom de compte, mot de passe), **A** ouvre le clavier
+  de Steam. Sinon, appuie sur **Steam** + **X**.
+- **Accueil** > **Ajouter à Steam** ajoute plutôt un seul royaume : lancé
+  depuis la bibliothèque, il démarre les serveurs et le jeu d'un coup, et
+  tout s'arrête quand tu quittes le jeu.
+- Pour partir, ferme le launcher avec son bouton **×** et laisse-le
+  finir : les serveurs sauvegardent les joueurs et s'arrêtent proprement
+  d'abord, ce qui peut prendre une minute avec beaucoup de bots. **Quitter
+  le jeu** dans Steam demande la même chose, mais fermer le launcher
+  toi-même est plus sûr.
 
 <a id="gm"></a>
 ## Panneau MJ et comptes

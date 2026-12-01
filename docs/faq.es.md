@@ -20,6 +20,7 @@ ocultas.
 - [Varios reinos, cambiar de ordenador](#realms)
 - [Jugar en otro ordenador](#handoff)
 - [Jugar en una red local](#lan)
+- [Steam Deck y modo Juego](#steam-deck)
 - [Panel de maestro de juego y cuentas](#gm)
 - [Avanzado: la base de datos del reino](#database)
 - [Otra cosa](#other)
@@ -245,6 +246,28 @@ se pierde nada cuando uno se detiene.
 - Las opciones de módulo que añaden archivos al cliente (parches,
   accesorios) también deben instalarse en las carpetas del juego de los
   amigos.
+
+<a id="steam-deck"></a>
+## Steam Deck y modo Juego
+
+- En Linux, **Opciones** (engranaje, arriba a la derecha) > **Steam** >
+  **Añadir a Steam** pone el propio RealmKeeper en tu biblioteca de Steam.
+  Cierra Steam antes: sobrescribiría el cambio. Vuelve a abrir Steam para
+  verlo.
+- Ábrelo desde el modo Juego y muévete con el mando: cruceta o stick
+  izquierdo para moverte, **A** para aceptar, **B** para volver o cerrar una
+  ventana, **LB**/**RB** para las pestañas, **LT**/**RT** para la versión del
+  juego. Mientras usas el mando, la línea inferior del launcher muestra
+  estos botones.
+- En un campo de texto (nombre de cuenta, contraseña), **A** abre el teclado
+  de Steam. Si no, pulsa **Steam** + **X**.
+- **Inicio** > **Añadir a Steam** añade en cambio un solo reino: lanzado
+  desde la biblioteca, inicia los servidores y el juego de una vez, y todo
+  se detiene cuando sales del juego.
+- Para salir, cierra el launcher con su botón **×** y deja que termine:
+  los servidores guardan a los jugadores y se detienen primero de forma
+  limpia, lo que puede tardar un minuto con muchos bots. **Salir del
+  juego** en Steam pide lo mismo, pero cerrar tú el launcher es más seguro.
 
 <a id="gm"></a>
 ## Panel de maestro de juego y cuentas

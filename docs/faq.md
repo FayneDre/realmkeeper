@@ -19,6 +19,7 @@ report. Your personal folders are hidden in it.
 - [Several realms, moving to another computer](#realms)
 - [Playing on another computer](#handoff)
 - [Playing on a local network](#lan)
+- [Steam Deck and Game Mode](#steam-deck)
 - [GM panel and accounts](#gm)
 - [Advanced: the realm's database](#database)
 - [Something else](#other)
@@ -221,6 +222,26 @@ step. Each step is recorded, so nothing is lost when one stops.
   Internet > your connection, and choose **Private network**.
 - Module options that add client files (patches, add-ons) must also be
   installed on the friends' game folders.
+
+<a id="steam-deck"></a>
+## Steam Deck and Game Mode
+
+- On Linux, **Options** (gear, top right) > **Steam** > **Add to Steam**
+  puts RealmKeeper itself in your Steam library. Close Steam first: it
+  would overwrite the change. Start Steam again to see it.
+- Open it from Game Mode, then move with the controller: D-pad or left
+  stick to move, **A** to press, **B** to go back or close a window,
+  **LB**/**RB** for the tabs, **LT**/**RT** for the game version. While you
+  use the controller, the bottom line of the launcher shows these buttons.
+- In a text field (account name, password), **A** opens Steam's keyboard.
+  If it does not, press **Steam** + **X**.
+- **Home** > **Add to Steam** adds one realm instead: playing it from the
+  library starts the servers and the game at once, and everything stops
+  when you leave the game.
+- To leave, close the launcher with its **×** button and let it finish:
+  the servers save the players and stop cleanly first, which can take a
+  minute with many bots. **Exit game** in Steam asks for the same, but
+  closing the launcher yourself is safer.
 
 <a id="gm"></a>
 ## GM panel and accounts

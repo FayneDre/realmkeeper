@@ -19,6 +19,7 @@ Meldung ein: Deine persönlichen Ordner sind darin ausgeblendet.
 - [Mehrere Realms, Umzug auf einen anderen Computer](#realms)
 - [Auf einem anderen Computer spielen](#handoff)
 - [Im lokalen Netzwerk spielen](#lan)
+- [Steam Deck und Spielmodus](#steam-deck)
 - [Spielleiter-Bereich und Accounts](#gm)
 - [Für Fortgeschrittene: die Datenbank des Realms](#database)
 - [Etwas anderes](#other)
@@ -251,6 +252,28 @@ nichts verloren, wenn einer stoppt.
   wähle **Privates Netzwerk**.
 - Moduloptionen, die Client-Dateien hinzufügen (Patches, Add-ons), müssen
   auch in den Spielordnern der Freunde installiert sein.
+
+<a id="steam-deck"></a>
+## Steam Deck und Spielmodus
+
+- Unter Linux legt **Optionen** (Zahnrad, oben rechts) > **Steam** >
+  **Zu Steam hinzufügen** RealmKeeper selbst in deine Steam-Bibliothek.
+  Schließe Steam vorher: Es würde die Änderung überschreiben. Starte Steam
+  neu, um den Eintrag zu sehen.
+- Öffne ihn im Spielmodus und bewege dich mit dem Controller: Steuerkreuz
+  oder linker Stick zum Bewegen, **A** zum Bestätigen, **B** für zurück oder
+  um ein Fenster zu schließen, **LB**/**RB** für die Reiter, **LT**/**RT**
+  für die Spielversion. Solange du den Controller benutzt, zeigt die untere
+  Zeile des Launchers diese Tasten.
+- In einem Textfeld (Accountname, Passwort) öffnet **A** die Tastatur von
+  Steam. Sonst drücke **Steam** + **X**.
+- **Startseite** > **Zu Steam hinzufügen** fügt stattdessen einen einzelnen
+  Realm hinzu: Aus der Bibliothek gestartet, startet er Server und Spiel auf
+  einmal, und alles stoppt, wenn du das Spiel verlässt.
+- Zum Beenden schließe den Launcher mit seinem **×** und lass ihn fertig
+  werden: Die Server speichern die Spieler und stoppen zuerst sauber, was
+  mit vielen Bots eine Minute dauern kann. **Spiel beenden** in Steam
+  verlangt dasselbe, aber den Launcher selbst zu schließen ist sicherer.
 
 <a id="gm"></a>
 ## Spielleiter-Bereich und Accounts
