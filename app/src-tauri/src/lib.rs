@@ -10,9 +10,11 @@ mod tray;
 use tauri::{AppHandle, Emitter, Manager};
 use tauri_plugin_window_state::StateFlags;
 
-/// Smallest window the pages are laid out for (`tauri.conf.json`).
+/// Smallest window the pages are laid out for (`tauri.conf.json`); the pages
+/// and modals scroll inside the window, so the height only has to leave room
+/// for the title bar and the hero (a 1280x800 Steam Deck under its panel).
 const MIN_WIDTH: f64 = 1024.0;
-const MIN_HEIGHT: f64 = 760.0;
+const MIN_HEIGHT: f64 = 640.0;
 
 pub fn run() {
     // Opt-in crash reports (ADR 0015): written locally, offered at next start.
@@ -169,9 +171,19 @@ pub fn request_exit(app: &AppHandle) {
 
 /// Keeps the window on the screen it opens on: a laptop screen smaller than
 /// the default (or the minimum) size gets a window that fits its work area.
+///
+/// On Linux the work area is not reliable (Wayland reports the whole
+/// monitor, so the Steam Deck's desktop panel covered the bottom of the
+/// window, and positions are ignored): a window that does not fit there is
+/// maximized instead, the window manager then keeps it clear of the panels.
 fn fit_to_screen(window: &tauri::WebviewWindow) -> tauri::Result<()> {
-    let Some(monitor) = window.current_monitor()? else {
-        return Ok(());
+    let monitor = match window.current_monitor()? {
+        Some(monitor) => monitor,
+        // Not mapped yet (Wayland): the primary monitor is the best guess.
+        None => match window.primary_monitor()? {
+            Some(monitor) => monitor,
+            None => return Ok(()),
+        },
     };
     let area = monitor.work_area();
     let (max_w, max_h) = (area.size.width, area.size.height);
@@ -187,6 +199,19 @@ fn fit_to_screen(window: &tauri::WebviewWindow) -> tauri::Result<()> {
         return Ok(());
     }
     let size = window.outer_size()?;
+    if cfg!(target_os = "linux") {
+        let screen = monitor.size();
+        // Less than 48 pixels left for a panel (860 high on the Deck's
+        // 800-pixel screen): let the window manager fit it.
+        if size.width > max_w
+            || size.height > max_h
+            || size.height + 48 > screen.height
+            || size.width > screen.width
+        {
+            window.maximize()?;
+        }
+        return Ok(());
+    }
     if size.width > max_w || size.height > max_h {
         window.set_size(tauri::PhysicalSize::new(
             size.width.min(max_w),

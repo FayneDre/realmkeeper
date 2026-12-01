@@ -16,7 +16,7 @@
         "width": 1280,
         "height": 860,
         "minWidth": 1024,
-        "minHeight": 760,
+        "minHeight": 640,
         "center": true,
         "decorations": false,
         "backgroundColor": "#0d0a07"
