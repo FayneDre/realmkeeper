@@ -58,7 +58,7 @@ windows-sys = "0.61"
 # Directory links without privileges (server data overlay, ADR 0013).
 junction = "2"
 # .tar.xz downloads and Debian packages on Linux (ADR 0031), pure Rust.
-lzma-rust2 = { version = "0.25", default-features = false, features = ["std", "xz"] }
+lzma-rust2 = { version = "0.26", default-features = false, features = ["std", "xz"] }
 # Module assets shipped as .7z archives (pure Rust, decoding only).
 sevenz-rust2 = { version = "0.25", default-features = false }
 tar = { version = "0.4", default-features = false }
