@@ -85,7 +85,12 @@
   }
 }
 
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+
 :root[data-theme="dark"] {
+  color-scheme: dark;
   --bg: #0d0a07;
   --bg-texture:
     radial-gradient(ellipse at 50% -10%, rgb(120 84 36 / 0.22) 0%, transparent 55%),

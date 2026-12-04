@@ -1,11 +1,12 @@
 <script lang="ts">
   // The launcher's own options (not a realm's), opened from the title bar:
-  // what happens when the game starts and closes, automatic backups, the
-  // launcher in the Steam library (ADR 0033). Each change is saved at once
-  // in preferences.json.
+  // language and theme (web storage), what happens when the game starts and
+  // closes, automatic backups (preferences.json), the launcher in the Steam
+  // library (ADR 0033). Each change is saved at once.
   import { api, asCommandError, type CommandError, type Preferences, type SteamStatus } from "../api";
   import { i18n, LOCALES, t, type Locale, type MessageKey } from "../i18n/i18n.svelte";
   import { preferences } from "../preferences.svelte";
+  import { isTheme, theme, THEMES, type Theme } from "../theme.svelte";
   import Modal from "./Modal.svelte";
   import Notify from "./Notify.svelte";
 
@@ -14,7 +15,13 @@
   let error = $state<CommandError | null>(null);
   let saved = $state<string | null>(null);
 
-  type Key = keyof Preferences;
+  /** The on/off preferences (each a checkbox). */
+  type Key = { [K in keyof Preferences]: Preferences[K] extends boolean ? K : never }[keyof Preferences];
+  const THEME_LABELS: Record<Theme, MessageKey> = {
+    dark: "options.themeDark",
+    light: "options.themeLight",
+    system: "options.themeSystem",
+  };
   const PLAY: { key: Key; label: MessageKey; hint: MessageKey }[] = [
     { key: "keepServersRunning", label: "options.keepRunning", hint: "options.keepRunningHint" },
     { key: "hideWhilePlaying", label: "options.hideWhilePlaying", hint: "options.hideWhilePlayingHint" },
@@ -76,6 +83,20 @@
       <option value={locale.id}>{locale.label}</option>
     {/each}
   </select>
+  <h4>{t("options.theme")}</h4>
+  <select
+    class="theme"
+    aria-label={t("options.theme")}
+    value={theme.value}
+    onchange={(e) => {
+      const value = e.currentTarget.value;
+      if (isTheme(value)) theme.value = value;
+    }}
+  >
+    {#each THEMES as id (id)}
+      <option value={id}>{t(THEME_LABELS[id])}</option>
+    {/each}
+  </select>
   {#if preferences.value}
     {@const value = preferences.value}
     {#each SECTIONS as section (section.title)}
@@ -127,7 +148,8 @@
     margin-top: 0;
   }
 
-  .languages {
+  .languages,
+  .theme {
     min-width: 14rem;
     margin-bottom: var(--space-2);
   }

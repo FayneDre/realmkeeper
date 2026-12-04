@@ -102,6 +102,27 @@ async function run() {
       fs.writeFileSync(path.join(shots, `home-${locale.toLowerCase()}.png`), await page.screenshot());
     }
 
+    // Dark by default, whatever the system says (Steam's Game Mode reports
+    // light); Options > Theme switches it at once.
+    const themeNow = () => page.evaluate(`document.documentElement.dataset.theme ?? "system"`);
+    check((await themeNow()) === "dark", "dark theme by default");
+    const pickTheme = async (value) => {
+      await page.evaluate(`document.querySelector(".options-button")?.click()`);
+      await page.waitFor(`document.querySelector('[role="dialog"] select.theme')`, { what: "the theme list" });
+      await page.evaluate(
+        `(() => { const s = document.querySelector('[role="dialog"] select.theme'); s.value = ${JSON.stringify(value)}; s.dispatchEvent(new Event("change", { bubbles: true })); })()`,
+      );
+      await page.evaluate(
+        `document.querySelector('[role="dialog"]').dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }))`,
+      );
+      await page.waitFor(`!document.querySelector('[role="dialog"]')`, { what: "the Options window to close" });
+    };
+    await pickTheme("light");
+    check((await themeNow()) === "light", "light theme chosen in Options");
+    fs.writeFileSync(path.join(shots, "home-light.png"), await page.screenshot());
+    await pickTheme("dark");
+    check((await themeNow()) === "dark", "dark theme chosen back");
+
     const wizard = await page.evaluate(`document.querySelectorAll("main section.step").length`);
     check(wizard > 0, "install wizard shown on an empty data root");
     const tabs = await page.evaluate(
