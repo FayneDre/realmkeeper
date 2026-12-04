@@ -79,18 +79,33 @@ report. Your personal folders are hidden in it.
 <a id="antivirus"></a>
 ## Antivirus and missing server files
 
-Server programs are not well-known applications, so an antivirus sometimes
-quarantines them (`worldserver.exe`, `authserver.exe`, `legacy.dll`, …).
+The launcher and the server programs are not well-known applications and
+carry no publisher signature, so an antivirus sometimes quarantines them
+(`RealmKeeper.exe`, `worldserver.exe`, `authserver.exe`, `legacy.dll`, …),
+often right after an update or a new realm, when the files are new to it.
 
-1. Open your antivirus (Windows Security › Virus & threat protection ›
-   Protection history) and restore the files it removed. You can also skip
-   this step.
-2. Add an **exclusion** for the RealmKeeper folder (Windows Security ›
-   Virus & threat protection › Manage settings › Exclusions).
+1. Open your antivirus and restore the files it removed (Windows Security ›
+   Virus & threat protection › Protection history; Avast or AVG: Menu ›
+   Protection › Virus Chest). You can also skip this step.
+2. Add an **exclusion** for **both** RealmKeeper folders:
+   - the launcher: `%LOCALAPPDATA%\RealmKeeper`;
+   - its realms and downloads: `%LOCALAPPDATA%\RealmKeeperData`, or the
+     folder you chose before your first install.
+
+   Windows Security › Virus & threat protection › Manage settings ›
+   Exclusions; Avast or AVG: Menu › Settings › General › Exceptions.
 3. In the launcher, click **Repair** (Home › Maintenance). It downloads and
    checks the server files again. Your characters and accounts are kept.
 
-The launcher downloads only files whose signature or checksum it verified.
+**Avast and AVG:** their CyberCapture sends every program it does not know
+yet to their lab before letting it run, and each launcher update is a new
+program to it. When it holds RealmKeeper, wait for the verdict or report it on
+[Avast's false positive form](https://www.avast.com/report-false-positive): once a version is cleared, it is no longer
+stopped on other computers.
+
+The launcher downloads only files whose signature or checksum it verified,
+and it never runs scripts in the background: the only administrator prompt
+is the optional LAN firewall rule, and it names RealmKeeper itself.
 
 <a id="ports"></a>
 ## Ports and other servers

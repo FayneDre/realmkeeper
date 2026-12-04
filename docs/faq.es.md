@@ -85,22 +85,39 @@ ocultas.
 <a id="antivirus"></a>
 ## Antivirus y archivos del servidor que faltan
 
-Los programas del servidor no son aplicaciones conocidas, así que a veces
-un antivirus los pone en cuarentena (`worldserver.exe`, `authserver.exe`,
-`legacy.dll`, …).
+El launcher y los programas del servidor no son aplicaciones conocidas ni
+llevan firma de editor, así que a veces un antivirus los pone en
+cuarentena (`RealmKeeper.exe`, `worldserver.exe`, `authserver.exe`,
+`legacy.dll`, …), a menudo justo después de una actualización o de un
+reino nuevo, cuando los archivos son nuevos para él.
 
-1. Abre tu antivirus (Seguridad de Windows › Protección antivirus y contra
-   amenazas › Historial de protección) y restaura los archivos que quitó.
-   También puedes saltarte este paso.
-2. Añade una **exclusión** para la carpeta de RealmKeeper (Seguridad de
-   Windows › Protección antivirus y contra amenazas › Administrar la
-   configuración › Exclusiones).
+1. Abre tu antivirus y restaura los archivos que quitó (Seguridad de
+   Windows › Protección antivirus y contra amenazas › Historial de
+   protección; Avast o AVG: Menú › Protección › Baúl de virus). También
+   puedes saltarte este paso.
+2. Añade una **exclusión** para **las dos** carpetas de RealmKeeper:
+   - el launcher: `%LOCALAPPDATA%\RealmKeeper`;
+   - sus reinos y descargas: `%LOCALAPPDATA%\RealmKeeperData`, o la
+     carpeta que elegiste antes de tu primera instalación.
+
+   Seguridad de Windows › Protección antivirus y contra amenazas ›
+   Administrar la configuración › Exclusiones; Avast o AVG: Menú ›
+   Configuración › General › Excepciones.
 3. En el launcher, haz clic en **Reparar** (Inicio › Mantenimiento).
    Descarga y comprueba de nuevo los archivos del servidor. Tus personajes
    y cuentas se conservan.
 
+**Avast y AVG:** su CyberCapture envía a su laboratorio cada programa que
+aún no conoce antes de dejarlo funcionar, y cada actualización del
+launcher es un programa nuevo para él. Cuando retenga RealmKeeper, espera
+su veredicto o notifícalo en el
+[formulario de falsos positivos de Avast](https://www.avast.com/report-false-positive): una vez
+aprobada una versión, ya no se detiene en otros ordenadores.
+
 El launcher solo descarga archivos cuya firma o suma de comprobación ha
-verificado.
+verificado, y nunca ejecuta scripts en segundo plano: la única petición de
+administrador es la regla de cortafuegos LAN, opcional, y nombra a
+RealmKeeper.
 
 <a id="ports"></a>
 ## Puertos y otros servidores

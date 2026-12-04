@@ -1305,6 +1305,10 @@ enum CatalogCommand {
 }
 
 fn main() -> Result<ExitCode> {
+    // `rk firewall allow|remove` runs `rk` itself elevated (ADR 0034).
+    if let Some(code) = rk_winfw::elevated_entry() {
+        return Ok(ExitCode::from(u8::try_from(code).unwrap_or(1)));
+    }
     match Cli::parse().command {
         Command::Store { command } => match command {
             StoreCommand::Fetch {

@@ -28,7 +28,8 @@ Decisions behind this document are recorded in [`decisions/`](decisions/).
    default, or a folder the player picks (ADR 0017, 0019; it can be renamed or
    moved later, then pointed at again).
    No Windows service. The only elevated action is an optional firewall rule
-   for LAN play.
+   for LAN play, made by the launcher itself through Windows' firewall API,
+   never by a background script (ADR 0034).
 7. **The client is never distributed.** The user points to their own client.
 
 ## 2. Domain model
@@ -163,6 +164,7 @@ of Tauri, reusable by the `rk` CLI (CI, support, power users) and testable.
 | `rk-core` | ✅ | Manifest types, `Catalog`, module resolver. Pure, no I/O. |
 | `rk-catalog` | ✅ | Load catalog from disk, cross-manifest validation, signed artifact index (`index`: Ed25519 envelope, trusted keys, anti-rollback, selection by catalog pins, ADR 0010). |
 | `rk-launcher` | ✅ | Player actions shared by the app and the CLI (ADR 0014): install, update, repair, resume (`pending.json`), modules, options, client preparation, accounts; `UiError` codes; serializable progress (`progress`) and background sessions with console (`session`); opt-in crash reports (`crash`, ADR 0015). |
+| `rk-winfw` | ✅ | Windows firewall through its COM API (ADR 0034): rules and network category read in process without elevation; a change applied by one elevated run of the launcher itself (`--rk-firewall <request>`), limited to the realm's rules and programs. The only library crate with `unsafe` (`sys`, Windows calls). |
 | `rk-cli` | ✅ | `rk` over `rk-launcher`: catalog, store, index, component, install, start, play, account, update, repair, resume, uninstall, module, option, client, backup, realm, handoff, join, diagnostic, firewall. |
 | `rk-store` | ✅ | Content-addressed store: parallel ranged downloads (8 × 16 MiB segments by default), resume from persisted segment state (also across mirrors), mirror fallback (also when a mirror serves corrupted bytes), size + sha256 verification before a blob becomes visible, OS file lock per blob (concurrent fetches download once), fail-fast on permanent HTTP errors. |
 | `rk-conf` | ✅ | Lossless `.conf` parser and layered renderer (§9). Pure, no I/O. |
@@ -326,7 +328,7 @@ catalog in `crates/rk-catalog/tests/install.rs`.
 `create-character` · `set-config` · `copy-client-file` · `overlay-server-file`.
 The vocabulary is closed and tested; emulator-specific steps are delegated
 to the driver. The LAN firewall rule is not a step: it is an optional
-player action that asks for elevation (ADR 0022).
+player action that asks for elevation (ADR 0022, 0034).
 
 ### Resolution
 

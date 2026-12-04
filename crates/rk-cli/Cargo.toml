@@ -23,5 +23,6 @@ rk-engine.workspace = true
 rk-launcher.workspace = true
 rk-runtime.workspace = true
 rk-store.workspace = true
+rk-winfw.workspace = true
 serde_json.workspace = true
 tokio = { workspace = true, features = ["signal"] }

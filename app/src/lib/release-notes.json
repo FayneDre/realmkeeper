@@ -6,7 +6,9 @@
       "In Steam Game Mode: Options > Steam adds RealmKeeper itself to your Steam library; opened from there, the launcher works with the controller (D-pad or stick to move, A to press, B to go back, LB/RB for the tabs, LT/RT for the game version) and you start the servers and the game from it. When Steam asks the launcher to close, it stops the servers cleanly first.",
       "On a small screen such as the Steam Deck in desktop mode, the window is maximized so the taskbar no longer hides its bottom.",
       "A realm moves between Windows and Linux: an export, a backup or a game sent to another computer made on one is taken back on the other with its accounts, characters and bots.",
-      "The help is now in German and Spanish too: the Help link of an error opens it in the launcher's language."
+      "The help is now in German and Spanish too: the Help link of an error opens it in the launcher's language.",
+      "The launcher is dark by default, in Steam Game Mode too; Options > Theme also offers light or the system's choice.",
+      "Avast and other antivirus programs flagged the launcher: it no longer runs PowerShell in the background. The LAN firewall rule is now read through Windows' own interface and changed by RealmKeeper itself (one administrator prompt). The help explains which folders to exclude and what to do with Avast's CyberCapture."
     ],
     "fr": [
       "RealmKeeper fonctionne sous Linux et sur le Steam Deck (première version) : le launcher est une AppImage, tout le royaume tourne sur l'ordinateur lui-même, bots compris, et le jeu démarre avec le Proton le plus récent installé avec Steam (sinon Wine).",
@@ -14,7 +16,9 @@
       "En mode Jeu de Steam : Options > Steam ajoute RealmKeeper lui-même à ta bibliothèque Steam ; ouvert depuis là, le launcher se pilote à la manette (croix ou stick pour se déplacer, A pour valider, B pour revenir, LB/RB pour les onglets, LT/RT pour la version du jeu) et tu y démarres les serveurs et le jeu. Quand Steam demande au launcher de se fermer, il arrête d'abord les serveurs proprement.",
       "Sur un petit écran comme celui du Steam Deck en mode Bureau, la fenêtre est agrandie pour que la barre des tâches ne cache plus son bas.",
       "Un royaume passe de Windows à Linux et inversement : un export, une sauvegarde ou une partie envoyée à un autre ordinateur faits sur l'un se reprennent sur l'autre avec leurs comptes, personnages et bots.",
-      "L'aide existe maintenant aussi en allemand et en espagnol : le lien Aide d'une erreur l'ouvre dans la langue du launcher."
+      "L'aide existe maintenant aussi en allemand et en espagnol : le lien Aide d'une erreur l'ouvre dans la langue du launcher.",
+      "Le launcher est sombre par défaut, en mode jeu Steam aussi ; Options > Thème propose aussi le clair ou le choix du système.",
+      "Avast et d'autres antivirus signalaient le launcher : il ne lance plus PowerShell en arrière-plan. La règle de pare-feu LAN est maintenant lue par l'interface de Windows elle-même et modifiée par RealmKeeper lui-même (une seule demande administrateur). L'aide explique quels dossiers exclure et que faire avec CyberCapture d'Avast."
     ],
     "de": [
       "RealmKeeper läuft unter Linux und auf dem Steam Deck (erste Version): Der Launcher ist ein AppImage, der ganze Realm läuft auf dem Computer selbst, Bots inklusive, und das Spiel startet mit dem neuesten Proton, das mit Steam installiert ist (sonst Wine).",
@@ -22,7 +26,9 @@
       "Im Spielmodus von Steam: Optionen > Steam fügt RealmKeeper selbst deiner Steam-Bibliothek hinzu; von dort geöffnet, lässt sich der Launcher mit dem Controller bedienen (Steuerkreuz oder Stick zum Bewegen, A zum Bestätigen, B für zurück, LB/RB für die Reiter, LT/RT für die Spielversion), und du startest dort Server und Spiel. Wenn Steam den Launcher schließen will, stoppt er zuerst die Server sauber.",
       "Auf einem kleinen Bildschirm wie dem des Steam Deck im Desktop-Modus wird das Fenster maximiert, damit die Taskleiste seinen unteren Rand nicht mehr verdeckt.",
       "Ein Realm wechselt zwischen Windows und Linux: Ein Export, eine Sicherung oder ein an einen anderen Computer geschicktes Spiel von dem einen wird auf dem anderen mit Accounts, Charakteren und Bots übernommen.",
-      "Die Hilfe gibt es jetzt auch auf Deutsch und Spanisch: Der Link Hilfe eines Fehlers öffnet sie in der Sprache des Launchers."
+      "Die Hilfe gibt es jetzt auch auf Deutsch und Spanisch: Der Link Hilfe eines Fehlers öffnet sie in der Sprache des Launchers.",
+      "Der Launcher ist standardmäßig dunkel, auch im Steam-Spielmodus; Optionen > Design bietet auch hell oder die Wahl des Systems.",
+      "Avast und andere Virenschutzprogramme meldeten den Launcher: Er startet kein PowerShell mehr im Hintergrund. Die LAN-Firewallregel wird jetzt über die Windows-Schnittstelle selbst gelesen und von RealmKeeper selbst geändert (eine Administratorabfrage). Die Hilfe erklärt, welche Ordner du ausschließen solltest und was bei Avasts CyberCapture zu tun ist."
     ],
     "es": [
       "RealmKeeper funciona en Linux y en Steam Deck (primera versión): el launcher es una AppImage, todo el reino funciona en el propio ordenador, bots incluidos, y el juego arranca con el Proton más reciente instalado con Steam (si no, Wine).",
@@ -30,7 +36,9 @@
       "En el modo Juego de Steam: Opciones > Steam añade el propio RealmKeeper a tu biblioteca de Steam; abierto desde ahí, el launcher se maneja con el mando (cruceta o stick para moverte, A para aceptar, B para volver, LB/RB para las pestañas, LT/RT para la versión del juego) y desde él inicias los servidores y el juego. Cuando Steam pide cerrar el launcher, este detiene primero los servidores de forma limpia.",
       "En una pantalla pequeña como la de Steam Deck en modo escritorio, la ventana se maximiza para que la barra de tareas ya no tape su parte inferior.",
       "Un reino pasa de Windows a Linux y al revés: una exportación, una copia de seguridad o una partida enviada a otro ordenador desde uno se recupera en el otro con sus cuentas, personajes y bots.",
-      "La ayuda ahora también está en alemán y en español: el enlace Ayuda de un error la abre en el idioma del launcher."
+      "La ayuda ahora también está en alemán y en español: el enlace Ayuda de un error la abre en el idioma del launcher.",
+      "El launcher es oscuro por defecto, también en el modo de juego de Steam; Opciones > Tema ofrece también el claro o la elección del sistema.",
+      "Avast y otros antivirus marcaban el launcher: ya no ejecuta PowerShell en segundo plano. La regla de cortafuegos LAN ahora se lee con la propia interfaz de Windows y la cambia RealmKeeper mismo (una sola petición de administrador). La ayuda explica qué carpetas excluir y qué hacer con CyberCapture de Avast."
     ]
   },
   "0.3.9": {

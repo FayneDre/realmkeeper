@@ -123,6 +123,10 @@ Phase 6 goes on release by release, phase 7 proves a second emulator.
   reduced motion, keyboard-friendly dialogs, UI smoke test in CI (ADR 0020)
 - [x] Project named RealmKeeper 0.2.0: logo, wordmark, `rk` names, new index signing key (ADR 0021)
 - [x] LAN hosting firewall rule (optional elevation, principle 6; ADR 0022)
+- [x] No background scripts: the firewall rule through Windows' API and an elevated run of
+  the launcher itself, antivirus help (Avast CyberCapture), false positive checklist per
+  release (ADR 0034, 2026-12-04; elevated change still to try on a real machine)
+- [x] Dark theme by default (Steam Game Mode reported light), Options > Theme (2026-12-04)
 - [x] Backups while the servers run (players saved first); unused `assets/` removed (ADR 0022)
 - [x] RealmKeeper 0.3.0: first public launcher release (2026-11-18, unsigned)
 - [x] RealmKeeper 0.3.1: Play once online, account tools without sub-tabs, working GM

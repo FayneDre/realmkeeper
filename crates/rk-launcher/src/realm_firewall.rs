@@ -39,7 +39,7 @@ impl Launcher {
     pub async fn allow_firewall(&self, id: &str) -> Result<firewall::FirewallStatus> {
         let (record, _) = install::open_existing(&self.layout, id)?;
         let programs = self.firewall_programs(&record)?;
-        firewall::allow(id, &programs, &self.firewall_log()).await?;
+        firewall::allow(id, &programs, &self.firewall_dir()).await?;
         Ok(firewall::status(id, &programs).await)
     }
 
@@ -47,14 +47,14 @@ impl Launcher {
     pub async fn remove_firewall(&self, id: &str) -> Result<firewall::FirewallStatus> {
         let (record, _) = install::open_existing(&self.layout, id)?;
         let programs = self.firewall_programs(&record)?;
-        firewall::remove(id, &self.firewall_log()).await?;
+        firewall::remove(id, &self.firewall_dir()).await?;
         Ok(firewall::status(id, &programs).await)
     }
 
-    /// Where the elevated firewall change writes its error, if any: a full
-    /// path (the elevated PowerShell starts in another folder).
-    pub(crate) fn firewall_log(&self) -> PathBuf {
-        let path = self.layout.state().join("firewall-error.txt");
+    /// Where the elevated firewall change finds its request and writes its
+    /// error, if any: a full path (the elevated run starts elsewhere).
+    pub(crate) fn firewall_dir(&self) -> PathBuf {
+        let path = self.layout.state();
         std::path::absolute(&path).unwrap_or(path)
     }
 

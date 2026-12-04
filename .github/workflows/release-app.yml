@@ -283,3 +283,24 @@ jobs:
             fi
             gh release upload app-latest latest.json --clobber
           fi
+
+      # Unsigned builds start with no reputation: each version is new to
+      # the antivirus clouds (Avast/AVG CyberCapture held 0.3.x launchers and
+      # servers). Submitting it as a false positive clears it for every
+      # player; the forms ask for the submitter's e-mail, so the maintainer
+      # sends them (ADR 0034).
+      - name: Antivirus false positive checklist
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/out"
+          installer="RealmKeeper_${VERSION}_x64-setup.exe"
+          sha=$(sha256sum "$installer" | cut -d' ' -f1)
+          {
+            echo "## Antivirus submissions for $VERSION"
+            echo
+            echo "Installer \`$installer\`, sha256 \`$sha\`."
+            echo
+            echo "- [ ] Avast and AVG (same lab): https://www.avast.com/report-false-positive (the installer, then \`RealmKeeper.exe\` from \`%LOCALAPPDATA%\\RealmKeeper\` once installed)"
+            echo "- [ ] Microsoft Defender: https://www.microsoft.com/en-us/wdsi/filesubmission (Software developer, Incorrectly detected)"
+          } >> "$GITHUB_STEP_SUMMARY"

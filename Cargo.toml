@@ -22,6 +22,7 @@ rk-db = { path = "crates/rk-db" }
 rk-runtime = { path = "crates/rk-runtime" }
 rk-client = { path = "crates/rk-client" }
 rk-launcher = { path = "crates/rk-launcher" }
+rk-winfw = { path = "crates/rk-winfw" }
 rk-driver-azerothcore = { path = "drivers/azerothcore" }
 rk-driver-pandaria = { path = "drivers/pandaria" }
 
@@ -55,6 +56,8 @@ tauri-plugin-single-instance = "2"
 tauri-plugin-updater = "2.14"
 tauri-plugin-window-state = "2.5"
 windows-sys = "0.61"
+# COM interfaces of the Windows firewall and network list (rk-winfw, ADR 0034).
+windows = "0.62"
 # Directory links without privileges (server data overlay, ADR 0013).
 junction = "2"
 # .tar.xz downloads and Debian packages on Linux (ADR 0031), pure Rust.

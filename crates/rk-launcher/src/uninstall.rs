@@ -41,7 +41,7 @@ impl Launcher {
             // some, so Windows asks for elevation only if the player once
             // allowed this realm. Declined: they stay, said in a warning.
             if firewall::has_rules(id).await {
-                if let Err(e) = firewall::remove(id, &self.firewall_log()).await {
+                if let Err(e) = firewall::remove(id, &self.firewall_dir()).await {
                     warnings.push(format!("firewall rules of '{id}': {e}"));
                 }
             }

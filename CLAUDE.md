@@ -89,6 +89,7 @@ emulators, clients and modules later **as data + a small driver**, never as rewr
 | A cold copy of a stopped realm (database without `auto.cnf`, `#innodb_temp/`, spare redo files; `bin`/`sql` hard-linked) starts under another DB port: copy 32 s (1.3 GB), worldserver ready in 79 s. Player-data export: 72 MB SQL → 21 MB deflated, 30 s; import from the signed index + restore: 90 s, accounts and characters back. | local test `pubtest` → `pubcopy`, `pubimport` (2026-11-16) |
 | Console `saveall` (`Console::Yes`) calls `ObjectAccessor::SaveAllPlayers` (queued saves) and prints `All players saved.` (`acore_string` 15). | fork `cs_misc.cpp`, `ObjectAccessor.cpp` @ 32fd347 (2026-11-18) |
 | Firewall rules: `New-NetFirewallRule` needs elevation, `Get-NetFirewallRule` does not; rules need an absolute `-Program` path with backslashes (a relative `.local/rk/...` one is refused). A network Windows treats as Public (this PC's Wi-Fi) ignores Private-profile rules. | local test `rk firewall allow`, `remove` on `pubtest` (2026-11-18) |
+| The firewall COM API reads every rule without elevation (`INetFwPolicy2::Rules` enumerated as `IEnumVARIANT` of `INetFwRule`); COM objects must be released before `CoUninitialize` (in edition 2021 a tail-expression temporary outlives the function's locals: access violation). | local test `rk-winfw` (2026-12-04) |
 | authserver answers a logon challenge for an unknown account with result `0x04`; the Node SRP6 client (`tools/ci/auth-client.mjs`) matches the worldserver verifier vector and a simulated `SRP6.cpp` server. | local test (2026-11-18) |
 | worldserver aborts on a missing table or column (`ER_NO_SUCH_TABLE` / `ER_BAD_FIELD_ERROR` -> `ABORT`): a compiled-in module that queries its own tables while disabled needs `applyWhenDisabled`. | fork `MySQLConnection.cpp` @ Playerbot (2026-11-18) |
 | mod-transmog reads and cleans `custom_transmogrification*` / `custom_unlocked_appearances` (characters) at startup and at each login whatever `Transmogrification.Enable` says -> `applyWhenDisabled`. mod-reagent-bank never reads `ReagentBank.Enable` (inert without its NPC, world SQL). mod-assistant has no global switch (one `Assistant.<service>.Enabled` per service). mod-junk-to-gold has no config at all: not in the catalog (always on in a full build). | module sources @ d309745, 62c2653, 77505b1, 2134690 (2026-11-18) |
@@ -214,7 +215,7 @@ Update this table when a fact is (re)verified; date it.
   (`saveall`, waits for `All players saved.`), then a one-transaction dump;
   a stop waits for it; refused while starting. Unused `assets/<sha>/` pruned
   after changes (never while a realm is unfinished). Optional LAN firewall rule
-  (`rk-launcher::firewall`, one elevated PowerShell, per program + readiness
+  (`rk-launcher::firewall`, one elevated run (ADR 0034), per program + readiness
   port, Private/Domain; removed at uninstall).
   Smoke test round B: SRP6 logon + realm list, bots online, AHBot auctions.
 - **0023** Module NPCs: manifest `spawns` (`creature` template + `game_tele`
@@ -295,6 +296,13 @@ Update this table when a fact is (re)verified; date it.
   API standard mapping, A press, B Escape, LB/RB tabs, LT/RT game versions);
   SIGTERM/SIGINT/SIGHUP = clean stop; MySQL in its own process group.
   To measure on the Deck: what Steam's "Exit game" sends and when it kills.
+- **0034** No background scripts (an unsigned launcher starting a hidden
+  `-EncodedCommand` PowerShell made Avast quarantine it): firewall read
+  through `INetFwPolicy2`/`INetworkListManager` in process, changed by the
+  launcher's own executable run elevated (`--rk-firewall <request>`,
+  `rk_winfw::elevated_entry` first in both `main`), only `RealmKeeper <realm>`
+  rules; crate `rk-winfw` (Windows calls, `unsafe` with SAFETY comments);
+  false positive checklist in the `release-app.yml` summary; FAQ `#antivirus`.
 - Scope v1: solo + LAN; Internet later. Linux (ADR 0031) in progress; macOS later.
 
 Never re-propose rejected options (MariaDB, Docker/WSL2, per-combination builds,
@@ -318,6 +326,7 @@ reduced in-game settings) unless the user asks.
 │  ├─ rk-runtime/           supervisor: start order, readiness, console, logs, clean stop; driver trait
 │  ├─ rk-client/            player's client: detection, realmlist, managed patch files, launch
 │  ├─ rk-launcher/          player actions for app + CLI: errors, progress, sessions, crash reports
+│  ├─ rk-winfw/             Windows firewall through its COM API + elevated self-run (ADR 0034)
 │  └─ rk-cli/               `rk` binary (CI, support, power users)
 ├─ drivers/
 │  ├─ azerothcore/           AzerothCore driver: accounts (SRP6), realm list
@@ -456,7 +465,9 @@ installers: `cd app && npx tauri build --debug --no-bundle`.
 ### Rust
 - `#![forbid(unsafe_code)]` in library crates. The app crate denies it too,
   except `app/src-tauri/src/os.rs` (Win32 calls, each with a SAFETY comment;
-  window calls run on the main thread). Errors: `thiserror` in libraries,
+  window calls run on the main thread), and `rk-winfw/src/sys.rs` (firewall
+  COM calls, same rule). Never run PowerShell or another script interpreter
+  in the background (ADR 0034). Errors: `thiserror` in libraries,
   `anyhow` only in binaries.
 - `rk-core` stays pure (no fs/net/process). I/O goes in dedicated crates.
 - Deterministic outputs (`BTreeMap`/`BTreeSet`, sorted directory reads).

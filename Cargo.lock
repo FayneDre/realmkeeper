@@ -3400,6 +3400,7 @@ dependencies = [
  "rk-engine",
  "rk-launcher",
  "rk-runtime",
+ "rk-winfw",
  "serde",
  "serde_json",
  "tauri",
@@ -3594,6 +3595,7 @@ dependencies = [
  "rk-launcher",
  "rk-runtime",
  "rk-store",
+ "rk-winfw",
  "serde_json",
  "tokio",
 ]
@@ -3709,6 +3711,7 @@ dependencies = [
  "rk-engine",
  "rk-runtime",
  "rk-store",
+ "rk-winfw",
  "serde",
  "serde_json",
  "sha2 0.11.3",
@@ -3749,6 +3752,17 @@ dependencies = [
  "tempfile",
  "thiserror 2.0.21",
  "tokio",
+]
+
+[[package]]
+name = "rk-winfw"
+version = "0.4.0"
+dependencies = [
+ "serde",
+ "serde_json",
+ "tempfile",
+ "thiserror 2.0.21",
+ "windows",
 ]
 
 [[package]]

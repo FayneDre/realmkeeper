@@ -21,6 +21,7 @@ rk-client.workspace = true
 rk-engine.workspace = true
 rk-launcher.workspace = true
 rk-runtime.workspace = true
+rk-winfw.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 tauri = { workspace = true, features = ["tray-icon"] }

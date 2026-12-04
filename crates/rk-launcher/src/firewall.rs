@@ -6,21 +6,17 @@
 //!   private and domain networks. Named `RealmKeeper <realm> <process>
 //!   <hash>`, the hash naming the program's path and port: a realm whose
 //!   folder moved shows as not allowed until the rule is made again.
-//! - Made or removed by one elevated PowerShell (one UAC prompt); the
-//!   script travels as `-EncodedCommand`, so no path needs quoting on a
-//!   command line. Read back without elevation.
+//! - Read through the firewall's own API, without elevation; made or
+//!   removed by one elevated run of the launcher itself (one UAC prompt),
+//!   never by a script (`rk_winfw`, ADR 0034).
 //! - Elsewhere than Windows: not supported (nothing to do on most systems).
 
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use serde::Serialize;
 use thiserror::Error;
 
-/// Group of every rule the launcher makes (Windows' "Group" column).
-const GROUP: &str = "RealmKeeper";
-/// Exit code of the elevation wrapper when the player declines the prompt
-/// (ERROR_CANCELLED).
-const DECLINED: i32 = 1223;
+use rk_winfw::GROUP;
 
 /// A server program other computers connect to.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -74,7 +70,7 @@ fn rule_prefix(realm: &str, process: &str) -> String {
     format!("{GROUP} {realm} {process}")
 }
 
-/// What the firewall has for `realm`.
+/// What the firewall has for `realm`. Never asks for elevation.
 pub async fn status(realm: &str, programs: &[Program]) -> FirewallStatus {
     if !cfg!(windows) {
         return FirewallStatus {
@@ -83,14 +79,21 @@ pub async fn status(realm: &str, programs: &[Program]) -> FirewallStatus {
             public_network: false,
         };
     }
-    let lan = rk_runtime::lan_ipv4().map(|ip| ip.to_string());
-    let output = powershell(&status_script(realm, lan.as_deref()))
-        .await
-        .ok()
-        .filter(|(code, _)| *code == 0)
-        .map(|(_, out)| out)
-        .unwrap_or_default();
-    let (names, public_network) = parse_status(&output);
+    let prefix = realm_prefix(realm);
+    let (names, public_network) = tokio::task::spawn_blocking(move || {
+        let names: Vec<String> = rk_winfw::rules(&prefix)
+            .unwrap_or_default()
+            .into_iter()
+            .filter(|rule| rule.enabled)
+            .map(|rule| rule.name)
+            .collect();
+        let public = rk_runtime::lan_ipv4()
+            .and_then(|ip| rk_winfw::public_network(ip).ok())
+            .unwrap_or(false);
+        (names, public)
+    })
+    .await
+    .unwrap_or_default();
     FirewallStatus {
         supported: true,
         allowed: !programs.is_empty()
@@ -107,216 +110,65 @@ pub async fn has_rules(realm: &str) -> bool {
     if !cfg!(windows) {
         return false;
     }
-    let script = format!(
-        "@(Get-NetFirewallRule -DisplayName {} -ErrorAction SilentlyContinue).Count\n",
-        quote(&format!("{GROUP} {realm} *"))
-    );
-    powershell(&script)
+    let prefix = realm_prefix(realm);
+    tokio::task::spawn_blocking(move || rk_winfw::rules(&prefix).is_ok_and(|r| !r.is_empty()))
         .await
-        .ok()
-        .and_then(|(_, out)| out.trim().parse::<u32>().ok())
-        .is_some_and(|count| count > 0)
+        .unwrap_or(false)
+}
+
+/// Start of the name of every rule of `realm`.
+fn realm_prefix(realm: &str) -> String {
+    format!("{GROUP} {realm} ")
 }
 
 /// Makes the rules of `realm` (old ones of the realm are replaced). Asks for
-/// elevation once.
-pub async fn allow(
-    realm: &str,
-    programs: &[Program],
-    log: &std::path::Path,
-) -> Result<(), FirewallError> {
-    elevated(&allow_script(realm, programs, log), log).await
+/// elevation once. `dir`: where the elevated run finds its request.
+pub async fn allow(realm: &str, programs: &[Program], dir: &Path) -> Result<(), FirewallError> {
+    elevated(allow_change(realm, programs), dir).await
 }
 
 /// Removes every rule of `realm`. Asks for elevation once.
-pub async fn remove(realm: &str, log: &std::path::Path) -> Result<(), FirewallError> {
-    elevated(&remove_script(realm, log), log).await
-}
-
-/// `'text'` for PowerShell: every quote doubled. PowerShell also ends a
-/// single-quoted string at the typographic quotes U+2018 to U+201B (a
-/// folder named `Player’s games` would otherwise break the script).
-fn quote(text: &str) -> String {
-    let mut out = String::with_capacity(text.len() + 2);
-    out.push('\'');
-    for c in text.chars() {
-        if matches!(c, '\'' | '\u{2018}' | '\u{2019}' | '\u{201A}' | '\u{201B}') {
-            out.push(c);
-        }
-        out.push(c);
-    }
-    out.push('\'');
-    out
-}
-
-fn status_script(realm: &str, lan: Option<&str>) -> String {
-    let rules = quote(&format!("{GROUP} {realm} *"));
-    let profile = match lan {
-        // The profile of the interface that holds the LAN address.
-        Some(ip) => format!(
-            "$if = (Get-NetIPAddress -IPAddress {} -ErrorAction SilentlyContinue | Select-Object -First 1).InterfaceIndex\n\
-             $public = $false\n\
-             if ($if) {{ $public = @(Get-NetConnectionProfile -InterfaceIndex $if -ErrorAction SilentlyContinue | Where-Object {{ \"$($_.NetworkCategory)\" -eq 'Public' }}).Count -gt 0 }}\n",
-            quote(ip)
-        ),
-        None => "$public = $false\n".into(),
-    };
-    format!(
-        "$ErrorActionPreference = 'SilentlyContinue'\n\
-         $names = @(Get-NetFirewallRule -DisplayName {rules} | Where-Object {{ \"$($_.Enabled)\" -eq 'True' }} | ForEach-Object {{ $_.DisplayName }})\n\
-         {profile}\
-         foreach ($n in $names) {{ 'rule=' + $n }}\n\
-         'public=' + $public\n"
+pub async fn remove(realm: &str, dir: &Path) -> Result<(), FirewallError> {
+    elevated(
+        rk_winfw::Change {
+            remove_prefix: realm_prefix(realm),
+            add: Vec::new(),
+        },
+        dir,
     )
+    .await
 }
 
-/// Rule names and the public-network flag from [`status_script`] output.
-fn parse_status(output: &str) -> (Vec<String>, bool) {
-    let mut names = Vec::new();
-    let mut public = false;
-    for line in output.lines() {
-        let line = line.trim();
-        if let Some(name) = line.strip_prefix("rule=") {
-            names.push(name.to_owned());
-        } else if let Some(value) = line.strip_prefix("public=") {
-            public = value.eq_ignore_ascii_case("true");
-        }
+fn allow_change(realm: &str, programs: &[Program]) -> rk_winfw::Change {
+    rk_winfw::Change {
+        remove_prefix: realm_prefix(realm),
+        add: programs
+            .iter()
+            .map(|program| rk_winfw::Rule {
+                name: rule_name(realm, program),
+                description: format!(
+                    "Lets the other computers of the local network play on the RealmKeeper realm '{realm}'."
+                ),
+                program: program.path.clone(),
+                port: program.port,
+            })
+            .collect(),
     }
-    (names, public)
 }
 
-/// Runs `body` and records the error, if any, in `log` (the elevated
-/// process has no output the launcher can read).
-fn logged(body: &str, log: &std::path::Path) -> String {
-    format!(
-        "$ErrorActionPreference = 'Stop'\n\
-         try {{\n{body}exit 0\n}} catch {{\n\
-         Set-Content -LiteralPath {} -Value \"$_\" -Encoding UTF8 -ErrorAction SilentlyContinue\n\
-         exit 2\n}}\n",
-        quote(&log.to_string_lossy())
-    )
-}
-
-fn remove_lines(realm: &str) -> String {
-    format!(
-        "Get-NetFirewallRule -DisplayName {} -ErrorAction SilentlyContinue | Remove-NetFirewallRule\n",
-        quote(&format!("{GROUP} {realm} *"))
-    )
-}
-
-fn allow_script(realm: &str, programs: &[Program], log: &std::path::Path) -> String {
-    let mut body = remove_lines(realm);
-    for program in programs {
-        let port = program
-            .port
-            .map(|p| format!(" -LocalPort {p}"))
-            .unwrap_or_default();
-        body.push_str(&format!(
-            "New-NetFirewallRule -DisplayName {} -Group {} -Description {} -Direction Inbound -Action Allow -Protocol TCP{port} -Program {} -Profile Private,Domain | Out-Null\n",
-            quote(&rule_name(realm, program)),
-            quote(GROUP),
-            quote(&format!("Lets the other computers of the local network play on the RealmKeeper realm '{realm}'.")),
-            quote(&program.path.to_string_lossy()),
-        ));
-    }
-    logged(&body, log)
-}
-
-fn remove_script(realm: &str, log: &std::path::Path) -> String {
-    logged(&remove_lines(realm), log)
-}
-
-/// Runs `script` elevated (one UAC prompt) and waits for it.
-async fn elevated(script: &str, log: &std::path::Path) -> Result<(), FirewallError> {
+async fn elevated(change: rk_winfw::Change, dir: &Path) -> Result<(), FirewallError> {
     if !cfg!(windows) {
         return Err(FirewallError::Unsupported);
     }
-    let _ = std::fs::remove_file(log);
-    let wrapper = format!(
-        // Only a refused prompt is "declined" (ERROR_CANCELLED somewhere in
-        // the exception chain); any other failure says why in the log.
-        "try {{ $p = Start-Process -FilePath {ps} -Verb RunAs -Wait -PassThru -WindowStyle Hidden \
-         -ArgumentList '-NoProfile','-NonInteractive','-EncodedCommand','{script}' }} catch {{\n\
-         $e = $_.Exception\n\
-         while ($e) {{ if ($e -is [System.ComponentModel.Win32Exception] -and $e.NativeErrorCode -eq {DECLINED}) {{ exit {DECLINED} }}; $e = $e.InnerException }}\n\
-         Set-Content -LiteralPath {log} -Value \"$_\" -Encoding UTF8 -ErrorAction SilentlyContinue\n\
-         exit 3\n}}\n\
-         exit $p.ExitCode\n",
-        ps = quote(&powershell_path().to_string_lossy()),
-        script = encode_command(script),
-        log = quote(&log.to_string_lossy()),
-    );
-    match powershell(&wrapper).await {
-        Ok((0, _)) => Ok(()),
-        Ok((DECLINED, _)) => Err(FirewallError::Declined),
-        Ok((code, _)) => {
-            let reason = std::fs::read_to_string(log)
-                .map(|t| t.trim().trim_start_matches('\u{feff}').to_owned())
-                .ok()
-                .filter(|t| !t.is_empty())
-                .unwrap_or_else(|| format!("PowerShell ended with code {code}"));
-            Err(FirewallError::Failed(reason))
-        }
-        Err(e) => Err(FirewallError::Failed(e.to_string())),
-    }
-}
-
-fn powershell_path() -> PathBuf {
-    std::env::var_os("SystemRoot")
-        .map(|root| {
-            PathBuf::from(root)
-                .join("System32")
-                .join("WindowsPowerShell")
-                .join("v1.0")
-                .join("powershell.exe")
+    let dir = dir.to_path_buf();
+    tokio::task::spawn_blocking(move || rk_winfw::change_elevated(&change, &dir))
+        .await
+        .map_err(|e| FirewallError::Failed(e.to_string()))?
+        .map_err(|e| match e {
+            rk_winfw::Error::Declined => FirewallError::Declined,
+            rk_winfw::Error::Unsupported => FirewallError::Unsupported,
+            rk_winfw::Error::Failed(reason) => FirewallError::Failed(reason),
         })
-        .filter(|p| p.is_file())
-        .unwrap_or_else(|| PathBuf::from("powershell.exe"))
-}
-
-/// Runs a script in a hidden PowerShell: (exit code, standard output).
-async fn powershell(script: &str) -> std::io::Result<(i32, String)> {
-    let mut command = tokio::process::Command::new(powershell_path());
-    command
-        .args(["-NoProfile", "-NonInteractive", "-EncodedCommand"])
-        .arg(encode_command(script))
-        .stdin(std::process::Stdio::null())
-        .stderr(std::process::Stdio::null())
-        .kill_on_drop(true);
-    #[cfg(windows)]
-    {
-        const CREATE_NO_WINDOW: u32 = 0x0800_0000;
-        command.creation_flags(CREATE_NO_WINDOW);
-    }
-    let out = command.output().await?;
-    Ok((
-        out.status.code().unwrap_or(-1),
-        String::from_utf8_lossy(&out.stdout).into_owned(),
-    ))
-}
-
-/// `-EncodedCommand` form: base64 of the UTF-16LE script.
-fn encode_command(script: &str) -> String {
-    let bytes: Vec<u8> = script.encode_utf16().flat_map(u16::to_le_bytes).collect();
-    base64(&bytes)
-}
-
-fn base64(bytes: &[u8]) -> String {
-    const ALPHABET: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
-    let mut out = String::with_capacity(bytes.len().div_ceil(3) * 4);
-    for chunk in bytes.chunks(3) {
-        let n = (u32::from(chunk[0]) << 16)
-            | (u32::from(*chunk.get(1).unwrap_or(&0)) << 8)
-            | u32::from(*chunk.get(2).unwrap_or(&0));
-        for i in 0..4 {
-            if i <= chunk.len() {
-                out.push(ALPHABET[(n >> (18 - 6 * i)) as usize & 63] as char);
-            } else {
-                out.push('=');
-            }
-        }
-    }
-    out
 }
 
 /// FNV-1a: a stable short hash (not for security).
@@ -336,27 +188,6 @@ mod tests {
             path: PathBuf::from(path),
             port,
         }
-    }
-
-    #[test]
-    fn quotes_double_every_kind_of_single_quote() {
-        assert_eq!(quote("a'b"), "'a''b'");
-        assert_eq!(quote("Player\u{2019}s"), "'Player\u{2019}\u{2019}s'");
-        assert_eq!(
-            quote("\u{2018}x\u{201A}\u{201B}"),
-            "'\u{2018}\u{2018}x\u{201A}\u{201A}\u{201B}\u{201B}'"
-        );
-    }
-
-    #[test]
-    fn base64_matches_the_standard_alphabet() {
-        assert_eq!(base64(b""), "");
-        assert_eq!(base64(b"f"), "Zg==");
-        assert_eq!(base64(b"fo"), "Zm8=");
-        assert_eq!(base64(b"foo"), "Zm9v");
-        assert_eq!(base64(b"foobar"), "Zm9vYmFy");
-        // What PowerShell expects for `-EncodedCommand 'a'`.
-        assert_eq!(encode_command("'a'"), "JwBhACcA");
     }
 
     #[test]
@@ -390,35 +221,48 @@ mod tests {
     }
 
     #[test]
-    fn the_allow_script_quotes_paths_and_limits_ports() {
+    fn the_allow_change_replaces_the_realms_rules_with_one_per_program() {
         let programs = [
-            program("authserver", r"C:\It's here\bin\authserver.exe", Some(3724)),
-            program("worldserver", r"C:\It's here\bin\worldserver.exe", None),
+            program(
+                "authserver",
+                r"C:\It's here\instances\one\bin\authserver.exe",
+                Some(3724),
+            ),
+            program(
+                "worldserver",
+                r"C:\It's here\instances\one\bin\worldserver.exe",
+                None,
+            ),
         ];
-        let script = allow_script("one", &programs, std::path::Path::new(r"C:\log.txt"));
-        assert!(script.contains(r"-Program 'C:\It''s here\bin\authserver.exe'"));
-        assert!(script.contains("-Protocol TCP -LocalPort 3724 -Program"));
-        assert!(script.contains("-Protocol TCP -Program 'C:\\It''s here\\bin\\worldserver.exe'"));
-        assert!(script.contains("-Profile Private,Domain"));
-        // Old rules of the realm go first.
-        let remove = script.find("Remove-NetFirewallRule").unwrap();
-        assert!(remove < script.find("New-NetFirewallRule").unwrap());
-        assert!(script.contains("-DisplayName 'RealmKeeper one *'"));
+        let change = allow_change("one", &programs);
+        assert_eq!(change.remove_prefix, "RealmKeeper one ");
+        assert_eq!(change.add.len(), 2);
+        assert_eq!(change.add[0].name, rule_name("one", &programs[0]));
+        assert_eq!(change.add[0].port, Some(3724));
+        assert_eq!(change.add[1].port, None);
+        assert_eq!(change.add[1].program, programs[1].path);
+        #[cfg(windows)]
+        assert_eq!(
+            change.check(Path::new(r"C:\It's here\instances")),
+            Ok(()),
+            "what the elevated run accepts"
+        );
     }
 
+    /// The paths `realm_firewall` builds (instance root and state folder,
+    /// both made absolute) pass the elevated run's check, also for a
+    /// relative data root such as the CLI's default.
     #[test]
-    fn status_output_gives_rules_and_profile() {
-        let (names, public) =
-            parse_status("rule=RealmKeeper one authserver 1234abcd\r\nrule=RealmKeeper one worldserver 0badcafe\r\npublic=True\r\n");
-        assert_eq!(
-            names,
-            [
-                "RealmKeeper one authserver 1234abcd",
-                "RealmKeeper one worldserver 0badcafe"
-            ]
-        );
-        assert!(public);
-        assert_eq!(parse_status("public=False\n"), (Vec::new(), false));
-        assert_eq!(parse_status(""), (Vec::new(), false));
+    fn realm_programs_are_inside_the_folder_the_elevated_run_accepts() {
+        let layout = rk_engine::install::Layout::new(Path::new(".local").join("rk"));
+        let state = std::path::absolute(layout.state()).unwrap();
+        let root = std::path::absolute(layout.instance("one").root).unwrap();
+        let programs = [program(
+            "worldserver",
+            &root.join("bin").join("worldserver.exe").to_string_lossy(),
+            Some(8085),
+        )];
+        let change = allow_change("one", &programs);
+        assert_eq!(change.check(&rk_winfw::instances_of(&state)), Ok(()));
     }
 }

@@ -85,22 +85,39 @@ Meldung ein: Deine persönlichen Ordner sind darin ausgeblendet.
 <a id="antivirus"></a>
 ## Virenschutz und fehlende Serverdateien
 
-Serverprogramme sind keine bekannten Anwendungen, deshalb stellt ein
-Virenschutz sie manchmal unter Quarantäne (`worldserver.exe`,
-`authserver.exe`, `legacy.dll`, …).
+Der Launcher und die Serverprogramme sind keine bekannten Anwendungen und
+tragen keine Herausgebersignatur, deshalb stellt ein Virenschutz sie
+manchmal unter Quarantäne (`RealmKeeper.exe`, `worldserver.exe`,
+`authserver.exe`, `legacy.dll`, …), oft direkt nach einem Update oder einem
+neuen Realm, wenn die Dateien für ihn neu sind.
 
-1. Öffne deinen Virenschutz (Windows-Sicherheit › Viren- & Bedrohungsschutz
-   › Schutzverlauf) und stelle die entfernten Dateien wieder her. Du kannst
-   diesen Schritt auch überspringen.
-2. Füge eine **Ausschlussregel** für den RealmKeeper-Ordner hinzu
-   (Windows-Sicherheit › Viren- & Bedrohungsschutz › Einstellungen
-   verwalten › Ausschlüsse).
+1. Öffne deinen Virenschutz und stelle die entfernten Dateien wieder her
+   (Windows-Sicherheit › Viren- & Bedrohungsschutz › Schutzverlauf; Avast
+   oder AVG: Menü › Schutz › Virenquarantäne). Du kannst diesen Schritt
+   auch überspringen.
+2. Füge eine **Ausschlussregel** für **beide** RealmKeeper-Ordner hinzu:
+   - den Launcher: `%LOCALAPPDATA%\RealmKeeper`;
+   - seine Realms und Downloads: `%LOCALAPPDATA%\RealmKeeperData` oder den
+     Ordner, den du vor deiner ersten Installation gewählt hast.
+
+   Windows-Sicherheit › Viren- & Bedrohungsschutz › Einstellungen verwalten
+   › Ausschlüsse; Avast oder AVG: Menü › Einstellungen › Allgemein ›
+   Ausnahmen.
 3. Klicke im Launcher auf **Reparieren** (Startseite › Wartung). Er lädt
    die Serverdateien erneut herunter und prüft sie. Deine Charaktere und
    Accounts bleiben erhalten.
 
+**Avast und AVG:** Ihr CyberCapture schickt jedes Programm, das es noch
+nicht kennt, an ihr Labor, bevor es laufen darf, und jedes Launcher-Update
+ist für es ein neues Programm. Hält es RealmKeeper fest, warte auf das
+Ergebnis oder melde es über
+[Avasts Fehlalarm-Formular](https://www.avast.com/report-false-positive): Ist eine Version
+einmal freigegeben, wird sie auf anderen Computern nicht mehr angehalten.
+
 Der Launcher lädt nur Dateien herunter, deren Signatur oder Prüfsumme er
-geprüft hat.
+geprüft hat, und startet nie Skripte im Hintergrund: Die einzige
+Administratorabfrage ist die optionale LAN-Firewallregel, und sie nennt
+RealmKeeper selbst.
 
 <a id="ports"></a>
 ## Ports und andere Server

@@ -84,22 +84,39 @@ et colle-le dans le signalement : tes dossiers personnels y sont masqués.
 <a id="antivirus"></a>
 ## Antivirus et fichiers serveur manquants
 
-Les programmes serveur ne sont pas des applications connues, donc un
-antivirus les met parfois en quarantaine (`worldserver.exe`,
-`authserver.exe`, `legacy.dll`, …).
+Le launcher et les programmes serveur ne sont pas des applications connues
+et ne portent pas de signature d'éditeur, donc un antivirus les met parfois
+en quarantaine (`RealmKeeper.exe`, `worldserver.exe`, `authserver.exe`,
+`legacy.dll`, …), souvent juste après une mise à jour ou un nouveau
+royaume, quand les fichiers sont nouveaux pour lui.
 
-1. Ouvre ton antivirus (Sécurité Windows › Protection contre les virus et
-   menaces › Historique de protection) et restaure les fichiers retirés.
-   Tu peux aussi sauter cette étape.
-2. Ajoute une **exclusion** pour le dossier de RealmKeeper (Sécurité
-   Windows › Protection contre les virus et menaces › Gérer les paramètres
-   › Exclusions).
+1. Ouvre ton antivirus et restaure les fichiers retirés (Sécurité Windows ›
+   Protection contre les virus et menaces › Historique de protection ;
+   Avast ou AVG : Menu › Protection › Zone de quarantaine). Tu peux aussi
+   sauter cette étape.
+2. Ajoute une **exclusion** pour **les deux** dossiers de RealmKeeper :
+   - le launcher : `%LOCALAPPDATA%\RealmKeeper` ;
+   - ses royaumes et téléchargements : `%LOCALAPPDATA%\RealmKeeperData`, ou
+     le dossier choisi avant ta première installation.
+
+   Sécurité Windows › Protection contre les virus et menaces › Gérer les
+   paramètres › Exclusions ; Avast ou AVG : Menu › Paramètres › Général ›
+   Exceptions.
 3. Dans le launcher, clique sur **Réparer** (Accueil › Entretien). Il
    télécharge et vérifie de nouveau les fichiers serveur. Tes personnages
    et comptes sont conservés.
 
+**Avast et AVG :** leur CyberCapture envoie à leur laboratoire chaque
+programme qu'il ne connaît pas encore avant de le laisser tourner, et
+chaque mise à jour du launcher est un nouveau programme pour lui. Quand il
+retient RealmKeeper, attends son verdict ou signale-le sur le
+[formulaire de faux positif d'Avast](https://www.avast.com/report-false-positive) : une fois une version validée, elle n'est plus arrêtée sur
+les autres ordinateurs.
+
 Le launcher ne télécharge que des fichiers dont il a vérifié la signature
-ou l'empreinte.
+ou l'empreinte, et il ne lance jamais de script en arrière-plan : la seule
+demande administrateur est la règle de pare-feu LAN, facultative, et elle
+nomme RealmKeeper lui-même.
 
 <a id="ports"></a>
 ## Ports et autres serveurs

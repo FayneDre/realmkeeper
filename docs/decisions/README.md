@@ -38,6 +38,7 @@ A changed decision gets a new ADR that supersedes the old one.
 | [0031](0031-linux-and-the-steam-deck.md) | Linux and the Steam Deck: `linux-x86_64` server builds in CI (bundled libraries, Arch container smoke test), platform-independent source key for handoff, MySQL minimal tarball, client through Proton, AppImage | Proposed |
 | [0032](0032-steam-shortcut.md) | The realm as a Steam shortcut: the launcher with `--play <realm>` as a non-Steam game, `shortcuts.vdf` edited losslessly while Steam is closed | Proposed |
 | [0033](0033-launcher-in-game-mode.md) | The launcher in Steam Game Mode: a launcher entry in the Steam library, controller and arrow-key navigation, outside stop requests as clean stops | Proposed |
+| [0034](0034-no-background-scripts.md) | No background scripts: the firewall through its COM API and one elevated run of the launcher itself, antivirus false positive checklist per release | Accepted |
 
 Template:
 
