@@ -106,6 +106,14 @@ royaume, quand les fichiers sont nouveaux pour lui.
    télécharge et vérifie de nouveau les fichiers serveur. Tes personnages
    et comptes sont conservés.
 
+**Jouer à la manette :** avec Options › Jeu › Jouer à la manette, le
+launcher télécharge aussi WoWpadX (`WoWpadX.exe`, le programme qui
+transforme la manette en touches) dans le dossier `assets` du dossier de
+données. Il envoie des appuis de touches au jeu, ce que certains antivirus
+n'aiment pas venant d'un programme inconnu. L'exclusion du dossier de
+données ci-dessus le couvre ; s'il a été retiré, restaure-le, puis
+désactive et réactive le jeu à la manette.
+
 **Avast et AVG :** leur CyberCapture envoie à leur laboratoire chaque
 programme qu'il ne connaît pas encore avant de le laisser tourner, et
 chaque mise à jour du launcher est un nouveau programme pour lui. Quand il

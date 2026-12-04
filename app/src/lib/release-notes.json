@@ -8,7 +8,11 @@
       "A realm moves between Windows and Linux: an export, a backup or a game sent to another computer made on one is taken back on the other with its accounts, characters and bots.",
       "The help is now in German and Spanish too: the Help link of an error opens it in the launcher's language.",
       "The launcher is dark by default, in Steam Game Mode too; Options > Theme also offers light or the system's choice.",
-      "Avast and other antivirus programs flagged the launcher: it no longer runs PowerShell in the background. The LAN firewall rule is now read through Windows' own interface and changed by RealmKeeper itself (one administrator prompt). The help explains which folders to exclude and what to do with Avast's CyberCapture."
+      "Avast and other antivirus programs flagged the launcher: it no longer runs PowerShell in the background. The LAN firewall rule is now read through Windows' own interface and changed by RealmKeeper itself (one administrator prompt). The help explains which folders to exclude and what to do with Avast's CyberCapture.",
+      "On Linux, Options > Game chooses which Proton starts the game (the newest installed by default).",
+      "Options > Game > Play with a controller: installs the ConsolePortLK add-ons and starts the game through WoWpadX, so the controller plays the game like the launcher (downloaded from their authors, on this computer only).",
+      "Action bars and key bindings are kept per computer: a realm handed off between your desktop and your Steam Deck gives each its own layout back.",
+      "On Linux (Steam Deck), the players of the running realms are saved before the computer goes to sleep."
     ],
     "fr": [
       "RealmKeeper fonctionne sous Linux et sur le Steam Deck (première version) : le launcher est une AppImage, tout le royaume tourne sur l'ordinateur lui-même, bots compris, et le jeu démarre avec le Proton le plus récent installé avec Steam (sinon Wine).",
@@ -18,7 +22,11 @@
       "Un royaume passe de Windows à Linux et inversement : un export, une sauvegarde ou une partie envoyée à un autre ordinateur faits sur l'un se reprennent sur l'autre avec leurs comptes, personnages et bots.",
       "L'aide existe maintenant aussi en allemand et en espagnol : le lien Aide d'une erreur l'ouvre dans la langue du launcher.",
       "Le launcher est sombre par défaut, en mode jeu Steam aussi ; Options > Thème propose aussi le clair ou le choix du système.",
-      "Avast et d'autres antivirus signalaient le launcher : il ne lance plus PowerShell en arrière-plan. La règle de pare-feu LAN est maintenant lue par l'interface de Windows elle-même et modifiée par RealmKeeper lui-même (une seule demande administrateur). L'aide explique quels dossiers exclure et que faire avec CyberCapture d'Avast."
+      "Avast et d'autres antivirus signalaient le launcher : il ne lance plus PowerShell en arrière-plan. La règle de pare-feu LAN est maintenant lue par l'interface de Windows elle-même et modifiée par RealmKeeper lui-même (une seule demande administrateur). L'aide explique quels dossiers exclure et que faire avec CyberCapture d'Avast.",
+      "Sous Linux, Options > Jeu choisit le Proton qui lance le jeu (le plus récent installé par défaut).",
+      "Options > Jeu > Jouer à la manette : installe les add-ons ConsolePortLK et lance le jeu via WoWpadX, pour jouer à la manette comme dans le launcher (téléchargés depuis leurs auteurs, sur cet ordinateur seulement).",
+      "Les barres d'action et les raccourcis sont gardés par ordinateur : un royaume passé entre ton PC et ton Steam Deck rend à chacun sa propre disposition.",
+      "Sous Linux (Steam Deck), les joueurs des royaumes lancés sont sauvegardés avant la mise en veille."
     ],
     "de": [
       "RealmKeeper läuft unter Linux und auf dem Steam Deck (erste Version): Der Launcher ist ein AppImage, der ganze Realm läuft auf dem Computer selbst, Bots inklusive, und das Spiel startet mit dem neuesten Proton, das mit Steam installiert ist (sonst Wine).",
@@ -28,7 +36,11 @@
       "Ein Realm wechselt zwischen Windows und Linux: Ein Export, eine Sicherung oder ein an einen anderen Computer geschicktes Spiel von dem einen wird auf dem anderen mit Accounts, Charakteren und Bots übernommen.",
       "Die Hilfe gibt es jetzt auch auf Deutsch und Spanisch: Der Link Hilfe eines Fehlers öffnet sie in der Sprache des Launchers.",
       "Der Launcher ist standardmäßig dunkel, auch im Steam-Spielmodus; Optionen > Design bietet auch hell oder die Wahl des Systems.",
-      "Avast und andere Virenschutzprogramme meldeten den Launcher: Er startet kein PowerShell mehr im Hintergrund. Die LAN-Firewallregel wird jetzt über die Windows-Schnittstelle selbst gelesen und von RealmKeeper selbst geändert (eine Administratorabfrage). Die Hilfe erklärt, welche Ordner du ausschließen solltest und was bei Avasts CyberCapture zu tun ist."
+      "Avast und andere Virenschutzprogramme meldeten den Launcher: Er startet kein PowerShell mehr im Hintergrund. Die LAN-Firewallregel wird jetzt über die Windows-Schnittstelle selbst gelesen und von RealmKeeper selbst geändert (eine Administratorabfrage). Die Hilfe erklärt, welche Ordner du ausschließen solltest und was bei Avasts CyberCapture zu tun ist.",
+      "Unter Linux wählt Optionen > Spiel, welches Proton das Spiel startet (standardmäßig das neueste installierte).",
+      "Optionen > Spiel > Mit Controller spielen: installiert die Add-ons ConsolePortLK und startet das Spiel über WoWpadX, damit der Controller das Spiel wie den Launcher steuert (von den Autoren heruntergeladen, nur auf diesem Computer).",
+      "Aktionsleisten und Tastenbelegungen werden pro Computer gespeichert: Ein Realm, der zwischen deinem PC und deinem Steam Deck wechselt, gibt jedem seine eigene Anordnung zurück.",
+      "Unter Linux (Steam Deck) werden die Spieler der laufenden Realms gespeichert, bevor der Computer in den Ruhezustand geht."
     ],
     "es": [
       "RealmKeeper funciona en Linux y en Steam Deck (primera versión): el launcher es una AppImage, todo el reino funciona en el propio ordenador, bots incluidos, y el juego arranca con el Proton más reciente instalado con Steam (si no, Wine).",
@@ -38,7 +50,11 @@
       "Un reino pasa de Windows a Linux y al revés: una exportación, una copia de seguridad o una partida enviada a otro ordenador desde uno se recupera en el otro con sus cuentas, personajes y bots.",
       "La ayuda ahora también está en alemán y en español: el enlace Ayuda de un error la abre en el idioma del launcher.",
       "El launcher es oscuro por defecto, también en el modo de juego de Steam; Opciones > Tema ofrece también el claro o la elección del sistema.",
-      "Avast y otros antivirus marcaban el launcher: ya no ejecuta PowerShell en segundo plano. La regla de cortafuegos LAN ahora se lee con la propia interfaz de Windows y la cambia RealmKeeper mismo (una sola petición de administrador). La ayuda explica qué carpetas excluir y qué hacer con CyberCapture de Avast."
+      "Avast y otros antivirus marcaban el launcher: ya no ejecuta PowerShell en segundo plano. La regla de cortafuegos LAN ahora se lee con la propia interfaz de Windows y la cambia RealmKeeper mismo (una sola petición de administrador). La ayuda explica qué carpetas excluir y qué hacer con CyberCapture de Avast.",
+      "En Linux, Opciones > Juego elige el Proton que inicia el juego (por defecto, el más reciente instalado).",
+      "Opciones > Juego > Jugar con mando: instala los accesorios ConsolePortLK e inicia el juego con WoWpadX, para jugar con el mando como en el launcher (descargados de sus autores, solo en este ordenador).",
+      "Las barras de acción y los atajos se guardan por ordenador: un reino que pasa entre tu PC y tu Steam Deck devuelve a cada uno su propia disposición.",
+      "En Linux (Steam Deck), los jugadores de los reinos en marcha se guardan antes de que el ordenador entre en suspensión."
     ]
   },
   "0.3.9": {

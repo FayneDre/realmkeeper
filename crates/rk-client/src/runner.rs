@@ -1,9 +1,10 @@
 //! How the game client starts on this platform (ADR 0031, point 7).
 //!
-//! Windows runs the executable. Linux runs it through the newest Proton
-//! installed with Steam (`proton run`, its own prefix under the data root),
-//! else through `wine`. A Steam shortcut (Steam Input, overlay, Game Mode)
-//! comes with the controller work (later ADR).
+//! Windows runs the executable. Linux runs it through the Proton the player
+//! chose in the launcher's options, else the newest one installed with
+//! Steam (`proton run`, its own prefix under the data root), else through
+//! `wine`. With controller play on, the controller mapper starts the game
+//! in the same way (ADR 0036).
 //!
 //! Under Proton or Wine the child the launcher started is a wrapper that
 //! may end before the game: "the game exited" is watched on the game's own
@@ -39,14 +40,22 @@ impl Runner {
     }
 }
 
-/// The runner of this computer: native on Windows; on Linux the newest
-/// Proton, else `wine` from `PATH`.
-pub fn runner() -> Result<Runner, ClientError> {
+/// The runner of this computer: native on Windows; on Linux the Proton
+/// named `choice` (a folder name from [`protons`]) when it is installed,
+/// else the newest Proton, else `wine` from `PATH`.
+pub fn runner(choice: Option<&str>) -> Result<Runner, ClientError> {
     if cfg!(windows) {
         return Ok(Runner::Native);
     }
-    if let Some(found) = newest_proton() {
-        return Ok(found);
+    let installed = protons();
+    let picked = choice
+        .and_then(|name| installed.iter().find(|p| p.name == name))
+        .or_else(|| installed.first());
+    if let Some(proton) = picked {
+        return Ok(Runner::Proton {
+            script: proton.script.clone(),
+            steam: proton.steam.clone(),
+        });
     }
     std::env::var_os("PATH")
         .into_iter()
@@ -78,10 +87,25 @@ pub(crate) fn steam_roots() -> Vec<PathBuf> {
     roots
 }
 
-/// Every installed Proton, with the Steam root it belongs to: official
-/// ones in each library's `steamapps/common`, custom ones (GE-Proton...)
-/// in `compatibilitytools.d`.
-fn newest_proton() -> Option<Runner> {
+/// A Proton installed with Steam.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Proton {
+    /// Its folder name (`Proton 9.0 (Beta)`, `GE-Proton10-25`): what the
+    /// player picks and the preferences keep.
+    pub name: String,
+    pub script: PathBuf,
+    /// The Steam installation it belongs to.
+    pub steam: PathBuf,
+}
+
+/// Every installed Proton, best first (Valve's numbered releases, newest
+/// first, then Experimental, Hotfix, custom builds), each name once:
+/// official ones in each library's `steamapps/common`, custom ones
+/// (GE-Proton...) in `compatibilitytools.d`. Empty elsewhere than Linux.
+pub fn protons() -> Vec<Proton> {
+    if !cfg!(target_os = "linux") {
+        return Vec::new();
+    }
     let mut found: Vec<(String, PathBuf, PathBuf)> = Vec::new();
     for root in steam_roots() {
         let mut libraries = vec![root.clone()];
@@ -110,14 +134,26 @@ fn newest_proton() -> Option<Runner> {
             }
         }
     }
-    found
-        .into_iter()
-        .max_by(|a, b| {
-            proton_rank(&a.0)
-                .cmp(&proton_rank(&b.0))
-                .then(b.1.cmp(&a.1))
-        })
-        .map(|(_, script, steam)| Runner::Proton { script, steam })
+    best_first(found)
+}
+
+fn best_first(mut found: Vec<(String, PathBuf, PathBuf)>) -> Vec<Proton> {
+    found.sort_by(|a, b| {
+        proton_rank(&b.0)
+            .cmp(&proton_rank(&a.0))
+            .then(a.1.cmp(&b.1))
+    });
+    let mut out: Vec<Proton> = Vec::new();
+    for (name, script, steam) in found {
+        if !out.iter().any(|p| p.name == name) {
+            out.push(Proton {
+                name,
+                script,
+                steam,
+            });
+        }
+    }
+    out
 }
 
 /// Order of preference of a Proton by its folder name: Valve's numbered
@@ -230,6 +266,30 @@ mod tests {
                 "UMU-Proton-9.0-3",
             ]
         );
+    }
+
+    #[test]
+    fn protons_are_listed_best_first_and_each_name_once() {
+        let at = |name: &str, lib: &str| {
+            (
+                name.to_owned(),
+                PathBuf::from(lib).join(name).join("proton"),
+                PathBuf::from("/steam"),
+            )
+        };
+        let listed = best_first(vec![
+            at("GE-Proton10-25", "/steam/compatibilitytools.d"),
+            at("Proton 9.0 (Beta)", "/sd/steamapps/common"),
+            at("Proton 11.0", "/steam/steamapps/common"),
+            at("Proton 9.0 (Beta)", "/steam/steamapps/common"),
+        ]);
+        let names: Vec<&str> = listed.iter().map(|p| p.name.as_str()).collect();
+        assert_eq!(
+            names,
+            ["Proton 11.0", "Proton 9.0 (Beta)", "GE-Proton10-25"]
+        );
+        // The same name in two libraries: one entry, a stable choice.
+        assert!(listed[1].script.starts_with("/sd"));
     }
 
     #[test]

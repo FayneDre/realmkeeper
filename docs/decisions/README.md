@@ -39,6 +39,9 @@ A changed decision gets a new ADR that supersedes the old one.
 | [0032](0032-steam-shortcut.md) | The realm as a Steam shortcut: the launcher with `--play <realm>` as a non-Steam game, `shortcuts.vdf` edited losslessly while Steam is closed | Proposed |
 | [0033](0033-launcher-in-game-mode.md) | The launcher in Steam Game Mode: a launcher entry in the Steam library, controller and arrow-key navigation, outside stop requests as clean stops | Proposed |
 | [0034](0034-no-background-scripts.md) | No background scripts: the firewall through its COM API and one elevated run of the launcher itself, antivirus false positive checklist per release | Accepted |
+| [0035](0035-save-before-sleep.md) | Players saved before the computer sleeps: a logind delay lock, `saveall` on `PrepareForSleep` (Linux) | Proposed |
+| [0036](0036-controller-play.md) | Playing with a controller: ConsolePortLK add-ons and the WoWpadX mapper from the client manifest, a per-computer choice | Proposed |
+| [0037](0037-action-bars-per-computer.md) | Action bars and key bindings per computer: swapped by the driver before each start when the realm moved to another computer | Proposed |
 
 Template:
 

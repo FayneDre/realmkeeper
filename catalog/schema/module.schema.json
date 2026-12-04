@@ -873,7 +873,7 @@
           "$ref": "common.schema.json#/$defs/id"
         },
         "source": {
-          "description": "An archive (.zip or .7z): a file of the module repository at its pinned commit ('path'), or GitHub's archive of another repository at a pinned commit ('repository' + 'commit').",
+          "description": "An archive (.zip or .7z): a file of the module repository at its pinned commit ('path'), GitHub's archive of another repository at a pinned commit ('repository' + 'commit'), or a file of a GitHub release ('url', client-level assets such as a controller mapper).",
           "type": "object",
           "required": [
             "size",
@@ -902,6 +902,11 @@
               "type": "string",
               "pattern": "^[0-9a-f]{40}$"
             },
+            "url": {
+              "description": "A file attached to a GitHub release (https://github.com/<owner>/<repo>/releases/download/<tag>/<file>.zip), pinned by size and sha256; never re-hosted.",
+              "type": "string",
+              "pattern": "^https://github\\.com/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+/releases/download/[^/]+/[^/]+\\.zip$"
+            },
             "size": {
               "type": "integer",
               "minimum": 1
@@ -928,6 +933,11 @@
                     "required": [
                       "commit"
                     ]
+                  },
+                  {
+                    "required": [
+                      "url"
+                    ]
                   }
                 ]
               }
@@ -938,8 +948,41 @@
                 "commit"
               ],
               "not": {
-                "required": [
-                  "path"
+                "anyOf": [
+                  {
+                    "required": [
+                      "path"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "url"
+                    ]
+                  }
+                ]
+              }
+            },
+            {
+              "required": [
+                "url"
+              ],
+              "not": {
+                "anyOf": [
+                  {
+                    "required": [
+                      "path"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "repository"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "commit"
+                    ]
+                  }
                 ]
               }
             }

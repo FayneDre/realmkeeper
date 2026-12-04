@@ -303,4 +303,17 @@ jobs:
             echo
             echo "- [ ] Avast and AVG (same lab): https://www.avast.com/report-false-positive (the installer, then \`RealmKeeper.exe\` from \`%LOCALAPPDATA%\\RealmKeeper\` once installed)"
             echo "- [ ] Microsoft Defender: https://www.microsoft.com/en-us/wdsi/filesubmission (Software developer, Incorrectly detected)"
+            # Upstream programs the launcher downloads for the player (ADR
+            # 0036): pinned, so one cleared submission lasts until the pin moves.
+            node -e '
+              const fs = require("fs");
+              const dir = process.argv[1];
+              for (const f of fs.readdirSync(dir).filter((n) => n.endsWith(".json"))) {
+                const c = JSON.parse(fs.readFileSync(dir + "/" + f, "utf8")).controller;
+                if (!c) continue;
+                const a = c.assets.find((x) => x.id === c.mapper.asset);
+                const from = a.source.url || a.source.repository;
+                console.log("- [ ] Once per pin, if players report it: `" + c.mapper.program + "` from " + from + " (archive sha256 `" + a.source.sha256 + "`), same Avast and Microsoft forms");
+              }
+            ' "$GITHUB_WORKSPACE/catalog/clients"
           } >> "$GITHUB_STEP_SUMMARY"

@@ -91,9 +91,17 @@ impl Launcher {
     }
 
     /// Archive hashes of the assets every realm selects; `None` when one
-    /// is not fully installed or has a change in flight.
+    /// is not fully installed or has a change in flight. The controller
+    /// sets of the clients are always kept (a per-computer choice, ADR 0036).
     fn assets_in_use(&self) -> Option<BTreeSet<String>> {
-        let mut keep = BTreeSet::new();
+        let mut keep: BTreeSet<String> = self
+            .catalog
+            .clients
+            .values()
+            .filter_map(|client| client.controller.as_ref())
+            .flat_map(|controller| &controller.assets)
+            .map(|asset| asset.source.sha256.clone())
+            .collect();
         for summary in self.instances().ok()? {
             let record = &summary.record;
             if !summary.installed

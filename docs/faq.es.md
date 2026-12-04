@@ -107,6 +107,14 @@ reino nuevo, cuando los archivos son nuevos para él.
    Descarga y comprueba de nuevo los archivos del servidor. Tus personajes
    y cuentas se conservan.
 
+**Jugar con mando:** con Opciones › Juego › Jugar con mando, el launcher
+también descarga WoWpadX (`WoWpadX.exe`, el programa que convierte el
+mando en teclas) en la carpeta `assets` de la carpeta de datos. Envía
+pulsaciones de teclas al juego, algo que a algunos antivirus no les gusta
+de un programa desconocido. La exclusión de la carpeta de datos de arriba
+lo cubre; si lo han quitado, restáuralo y desactiva y vuelve a activar
+jugar con mando.
+
 **Avast y AVG:** su CyberCapture envía a su laboratorio cada programa que
 aún no conoce antes de dejarlo funcionar, y cada actualización del
 launcher es un programa nuevo para él. Cuando retenga RealmKeeper, espera

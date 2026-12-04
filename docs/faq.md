@@ -97,6 +97,13 @@ often right after an update or a new realm, when the files are new to it.
 3. In the launcher, click **Repair** (Home › Maintenance). It downloads and
    checks the server files again. Your characters and accounts are kept.
 
+**Playing with a controller:** with Options › Game › Play with a controller,
+the launcher also downloads WoWpadX (`WoWpadX.exe`, the program that turns
+the controller into keys) into the data folder's `assets` folder. It sends
+key presses to the game, which some antivirus programs dislike from an
+unknown program. The exclusion of the data folder above covers it; if it
+was removed, restore it, then turn controller play off and on again.
+
 **Avast and AVG:** their CyberCapture sends every program it does not know
 yet to their lab before letting it run, and each launcher update is a new
 program to it. When it holds RealmKeeper, wait for the verdict or report it on

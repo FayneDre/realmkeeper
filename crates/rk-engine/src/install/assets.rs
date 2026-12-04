@@ -17,7 +17,7 @@ use std::io::Read;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-use rk_core::manifest::{Asset, OptionValue};
+use rk_core::manifest::{Asset, AssetFile, OptionValue};
 use rk_core::{Catalog, Resolution};
 use rk_store::{FetchRequest, Store};
 
@@ -171,20 +171,25 @@ pub fn client_files(layout: &Layout, assets: &[SelectedAsset]) -> Vec<(PathBuf, 
 /// Add-on files of the selected assets: (unpacked file, destination
 /// relative to the client add-on directory), every file of each folder.
 pub fn addon_files(layout: &Layout, assets: &[SelectedAsset]) -> Vec<(PathBuf, String)> {
+    assets
+        .iter()
+        .flat_map(|a| addon_files_of(&a.dir(layout), &a.asset.addons))
+        .collect()
+}
+
+/// Add-on files of the folders `addons` of an archive unpacked in `dir`.
+pub fn addon_files_of(dir: &Path, addons: &[AssetFile]) -> Vec<(PathBuf, String)> {
     let mut out = Vec::new();
-    for a in assets {
-        let dir = a.dir(layout);
-        for f in &a.asset.addons {
-            let root = dir.join(&f.from);
-            let mut files = Vec::new();
-            collect_files(&root, "", &mut files);
-            files.sort();
-            out.extend(
-                files
-                    .into_iter()
-                    .map(|rel| (root.join(&rel), format!("{}/{rel}", f.to))),
-            );
-        }
+    for f in addons {
+        let root = dir.join(&f.from);
+        let mut files = Vec::new();
+        collect_files(&root, "", &mut files);
+        files.sort();
+        out.extend(
+            files
+                .into_iter()
+                .map(|rel| (root.join(&rel), format!("{}/{rel}", f.to))),
+        );
     }
     out
 }
@@ -222,6 +227,33 @@ pub struct UnpackAsset {
 }
 
 impl UnpackAsset {
+    /// Unpacks `archive` into `target` outside a plan (a client's
+    /// controller set, ADR 0036); `members` (folders end with `/`) must be
+    /// there afterwards. Blocking; nothing done when already unpacked.
+    pub fn unpack_now(
+        archive: PathBuf,
+        target: PathBuf,
+        seven_zip: bool,
+        members: Vec<String>,
+    ) -> Result<(), String> {
+        let this = UnpackAsset {
+            id: String::new(),
+            archive,
+            target,
+            seven_zip,
+            members,
+        };
+        if this.complete() {
+            return Ok(());
+        }
+        this.unpack()
+    }
+
+    /// Whether `target` holds every member already.
+    pub fn is_unpacked(target: &Path, members: &[String]) -> bool {
+        members.iter().all(|m| present(target, m))
+    }
+
     fn complete(&self) -> bool {
         self.members.iter().all(|m| present(&self.target, m))
     }

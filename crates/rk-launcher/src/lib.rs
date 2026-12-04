@@ -15,6 +15,7 @@
 mod accounts;
 pub mod backups;
 mod client;
+mod controller;
 pub mod crash;
 pub mod diagnostic;
 mod error;
@@ -719,12 +720,21 @@ pub struct PreparedClient {
     pub lock: ClientLock,
     /// The client's folder in the data root: Proton / Wine prefixes.
     pub prefixes: PathBuf,
+    /// Controller play (ADR 0036): the program that starts the game.
+    pub mapper: Option<rk_client::MapperRun>,
 }
 
 impl PreparedClient {
     /// Starts the game (through Proton or Wine on Linux).
     pub fn launch(&self) -> std::result::Result<rk_client::Game, rk_client::ClientError> {
-        rk_client::launch(&self.manifest, &self.state, &self.prefixes)
+        let proton = preferences::load(&app_dir()).proton;
+        rk_client::launch(
+            &self.manifest,
+            &self.state,
+            &self.prefixes,
+            proton.as_deref(),
+            self.mapper.as_ref(),
+        )
     }
 }
 
@@ -906,7 +916,15 @@ mod tests {
             .clone();
         let unused = "0".repeat(64);
         let staging = format!("{unused}.rk-staging");
-        for name in [&used, &unused, &staging] {
+        let controller = launcher.catalog().clients["wow-3-3-5a"]
+            .controller
+            .as_ref()
+            .unwrap()
+            .assets[0]
+            .source
+            .sha256
+            .clone();
+        for name in [&used, &unused, &staging, &controller] {
             std::fs::create_dir_all(layout.assets().join(name).join("x")).unwrap();
         }
 
@@ -917,6 +935,10 @@ mod tests {
 
         assert_eq!(launcher.prune_assets(), [layout.assets().join(&unused)]);
         assert!(layout.assets().join(&used).is_dir());
+        assert!(
+            layout.assets().join(&controller).is_dir(),
+            "the controller set is the computer's choice"
+        );
         assert!(
             layout.assets().join(&staging).is_dir(),
             "not an unpacked archive"

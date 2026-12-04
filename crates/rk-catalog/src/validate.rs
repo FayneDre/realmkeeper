@@ -703,6 +703,98 @@ pub fn validate(catalog: &Catalog) -> Vec<Issue> {
         }
     }
 
+    // Controller sets of the clients (ADR 0036): standalone archives of
+    // add-ons and one mapper program.
+    for (client_id, client) in &catalog.clients {
+        let Some(controller) = &client.controller else {
+            continue;
+        };
+        let here = format!("clients/{client_id}");
+        let mut ids = BTreeSet::new();
+        for asset in &controller.assets {
+            if !ids.insert(asset.id.as_str()) {
+                push(
+                    here.clone(),
+                    format!("controller asset '{}' declared twice", asset.id),
+                );
+            }
+            if asset.source.standalone_url().is_none() {
+                push(
+                    here.clone(),
+                    format!(
+                        "controller asset '{}': source needs a GitHub 'repository' and its 'commit', or a release 'url'",
+                        asset.id
+                    ),
+                );
+            }
+            if !asset.client.is_empty() || !asset.server.is_empty() {
+                push(
+                    here.clone(),
+                    format!(
+                        "controller asset '{}': only add-ons and the mapper",
+                        asset.id
+                    ),
+                );
+            }
+            for path in asset.addons.iter().flat_map(|f| [&f.from, &f.to]) {
+                if !is_safe_relative(path) {
+                    push(
+                        here.clone(),
+                        format!("controller asset '{}': unsafe path '{path}'", asset.id),
+                    );
+                }
+            }
+        }
+        if let Some(setup) = &controller.setup {
+            // Loaded before the add-ons it sets up: its name sorts first.
+            let addon_ok = setup.addon.len() > 1
+                && setup.addon.starts_with('!')
+                && setup.addon[1..]
+                    .bytes()
+                    .all(|b| b.is_ascii_alphanumeric() || b == b'_');
+            if !addon_ok {
+                push(
+                    here.clone(),
+                    format!(
+                        "controller setup: add-on folder '{}' must be '!' then letters, digits or '_'",
+                        setup.addon
+                    ),
+                );
+            }
+            for name in setup.saved_variables.keys() {
+                let first_ok = name
+                    .bytes()
+                    .next()
+                    .is_some_and(|b| b.is_ascii_alphabetic() || b == b'_');
+                if !first_ok || !name.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_') {
+                    push(
+                        here.clone(),
+                        format!("controller setup: '{name}' is not a Lua name"),
+                    );
+                }
+            }
+        }
+        let mapper = &controller.mapper;
+        if !ids.contains(mapper.asset.as_str()) {
+            push(
+                here.clone(),
+                format!("controller mapper: unknown asset '{}'", mapper.asset),
+            );
+        }
+        if !is_safe_relative(&mapper.program) {
+            push(
+                here.clone(),
+                format!("controller mapper: unsafe path '{}'", mapper.program),
+            );
+        }
+        if !mapper.arguments.iter().any(|a| a.contains("{game}")) {
+            push(
+                here.clone(),
+                "controller mapper: no '{game}' argument (it must start the game)".into(),
+            );
+        }
+    }
+
     issues
 }
 

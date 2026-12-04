@@ -21,6 +21,12 @@ pub enum LauncherError {
     NoClient(String),
     #[error("{0} is missing: apply the module options again")]
     MissingAsset(std::path::PathBuf),
+    #[error("controller play is on but its files are not downloaded: turn it on again in Options")]
+    ControllerMissing,
+    #[error("the controller files could not be unpacked: {0}")]
+    ControllerFailed(String),
+    #[error("a controller file was removed from {} (an antivirus?)", .0.display())]
+    ControllerBlocked(std::path::PathBuf),
     #[error("{operation} was rolled back: {failure}")]
     RolledBack { operation: String, failure: String },
     #[error("{0} was cancelled; run it again to resume")]
@@ -217,6 +223,12 @@ impl LauncherError {
             L::Experimental(_) => ("emulator.experimental", none()),
             L::NoClient(version) => ("client.notRegistered", vec![("version", version.clone())]),
             L::MissingAsset(_) => ("assets.missing", none()),
+            L::ControllerMissing => ("controller.missing", none()),
+            L::ControllerFailed(_) => ("controller.failed", none()),
+            L::ControllerBlocked(dir) => (
+                "controller.blocked",
+                vec![("path", dir.display().to_string())],
+            ),
             L::RolledBack { .. } => ("operation.rolledBack", none()),
             L::Cancelled(_) => ("operation.cancelled", none()),
             L::Index(_) => ("index.invalid", none()),

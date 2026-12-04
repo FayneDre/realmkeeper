@@ -47,6 +47,13 @@ pub fn run() {
             commands::send_unsent_realms(app.handle());
             #[cfg(unix)]
             stop_on_signals(app.handle().clone());
+            // A Steam Deck sleeps on its power button: save the players of
+            // the running realms first (ADR 0035).
+            #[cfg(target_os = "linux")]
+            {
+                let handle = app.handle().clone();
+                os::watch_sleep(move |budget| commands::save_before_sleep(&handle, budget));
+            }
             if let Some(window) = app.get_webview_window("main") {
                 let _ = fit_to_screen(&window);
             }
@@ -134,6 +141,9 @@ pub fn run() {
             commands::diagnostic_report,
             commands::preferences,
             commands::set_preferences,
+            commands::protons,
+            commands::controller_available,
+            commands::set_controller,
             commands::set_tray_texts,
             commands::take_play_request,
             commands::steam_status,

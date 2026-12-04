@@ -15,8 +15,11 @@
   let error = $state<CommandError | null>(null);
   let saved = $state<string | null>(null);
 
-  /** The on/off preferences (each a checkbox). */
-  type Key = { [K in keyof Preferences]: Preferences[K] extends boolean ? K : never }[keyof Preferences];
+  /** The on/off preferences (each a checkbox; controller play has its own). */
+  type Key = Exclude<
+    { [K in keyof Preferences]: Preferences[K] extends boolean ? K : never }[keyof Preferences],
+    "controller"
+  >;
   const THEME_LABELS: Record<Theme, MessageKey> = {
     dark: "options.themeDark",
     light: "options.themeLight",
@@ -34,6 +37,48 @@
     { title: "options.play", items: PLAY },
     { title: "options.backups", items: BACKUPS },
   ];
+
+  /** Linux: which Proton starts the game (empty list elsewhere: no section). */
+  let protons = $state<string[]>([]);
+  $effect(() => {
+    api
+      .protons()
+      .then((list) => (protons = list))
+      .catch(() => {});
+  });
+  async function changeProton(value: string) {
+    error = null;
+    saved = null;
+    try {
+      await preferences.set({ proton: value === "" ? null : value });
+      saved = t("options.saved");
+    } catch (raw) {
+      error = asCommandError(raw);
+    }
+  }
+
+  /** Controller play (ADR 0036): turning it on downloads its files. */
+  let controllerAvailable = $state(false);
+  let controllerBusy = $state(false);
+  $effect(() => {
+    api
+      .controllerAvailable()
+      .then((available) => (controllerAvailable = available))
+      .catch(() => {});
+  });
+  async function changeController(on: boolean) {
+    error = null;
+    saved = null;
+    controllerBusy = true;
+    try {
+      await preferences.setController(on);
+      saved = t("options.saved");
+    } catch (raw) {
+      error = asCommandError(raw);
+    } finally {
+      controllerBusy = false;
+    }
+  }
 
   /** The launcher itself in the Steam library, for Game Mode: Linux with Steam only. */
   let steam = $state<SteamStatus | null>(null);
@@ -115,6 +160,40 @@
         </label>
       {/each}
     {/each}
+    {#if protons.length > 0 || controllerAvailable}
+      <h4>{t("options.game")}</h4>
+    {/if}
+    {#if controllerAvailable}
+      <label class="option">
+        <input
+          type="checkbox"
+          class="controller"
+          checked={value.controller}
+          disabled={controllerBusy}
+          onchange={(e) => void changeController(e.currentTarget.checked)}
+        />
+        <span>
+          {controllerBusy ? t("options.controllerDownloading") : t("options.controller")}
+          <small class="muted">{t("options.controllerHint")}</small>
+        </span>
+      </label>
+    {/if}
+    {#if protons.length > 0}
+      {@const chosen = value.proton}
+      <label class="field">
+        <span>{t("options.proton")}</span>
+        <select class="theme" value={chosen ?? ""} onchange={(e) => void changeProton(e.currentTarget.value)}>
+          <option value="">{t("options.protonAuto", { name: protons[0] ?? "" })}</option>
+          {#each protons as name (name)}
+            <option value={name}>{name}</option>
+          {/each}
+          {#if chosen && !protons.includes(chosen)}
+            <option value={chosen}>{t("options.protonMissing", { name: chosen })}</option>
+          {/if}
+        </select>
+        <small class="muted">{t("options.protonHint")}</small>
+      </label>
+    {/if}
   {:else}
     <p class="muted">{t("modules.loading")}</p>
   {/if}
@@ -170,6 +249,13 @@
     display: flex;
     flex-wrap: wrap;
     gap: var(--space-2);
+  }
+
+  .field {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    align-items: flex-start;
   }
 
   .option span {

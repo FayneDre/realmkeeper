@@ -376,6 +376,10 @@ export interface Preferences {
   hideWhilePlaying: boolean;
   /** Leave the servers running when the game closes (LAN realms always do). */
   keepServersRunning: boolean;
+  /** Linux: the Proton that starts the game (folder name); `null`: the newest installed. */
+  proton: string | null;
+  /** Play with a controller: its add-ons installed, its mapper starts the game (ADR 0036). */
+  controller: boolean;
 }
 
 export interface CrashReport {
@@ -672,6 +676,11 @@ export const api = {
   diagnosticReport: () => invoke<string>("diagnostic_report"),
   preferences: () => invoke<Preferences>("preferences"),
   setPreferences: (preferences: Preferences) => invoke<Preferences>("set_preferences", { preferences }),
+  /** Linux: the Protons installed with Steam, best first; empty elsewhere. */
+  protons: () => invoke<string[]>("protons"),
+  controllerAvailable: () => invoke<boolean>("controller_available"),
+  /** Downloads the controller add-ons and mapper first when turned on. */
+  setController: (on: boolean) => invoke<Preferences>("set_controller", { on }),
   /** Tray menu, and what Windows shows while it waits for the servers or stays awake. */
   setTrayTexts: (texts: { show: string; stop: string; quit: string; shutdown: string; awake: string; ready: string }) =>
     invoke<void>("set_tray_texts", texts),

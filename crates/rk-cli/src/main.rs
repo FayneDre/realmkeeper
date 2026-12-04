@@ -392,6 +392,16 @@ enum ClientCommand {
         #[arg(long, default_value = ".local/rk")]
         root: PathBuf,
     },
+    /// Play with a controller on this computer (ADR 0036): `on` downloads
+    /// the add-ons and the mapper first; `show` tells the current choice.
+    Controller {
+        #[arg(value_parser = ["on", "off", "show"])]
+        state: String,
+        #[arg(long, default_value = "catalog")]
+        catalog: PathBuf,
+        #[arg(long, default_value = ".local/rk")]
+        root: PathBuf,
+    },
 }
 
 #[derive(Subcommand)]
@@ -694,6 +704,7 @@ fn prepare_client(
     launcher: &Launcher,
     record: &install::InstanceRecord,
 ) -> Result<rk_launcher::PreparedClient> {
+    block_on(launcher.ensure_controllers())??;
     let prepared = launcher.prepare_client(record)?;
     let report = &prepared.report;
     eprintln!(
@@ -964,6 +975,40 @@ fn client_command(command: ClientCommand) -> Result<ExitCode> {
             let launcher = open(&catalog, &root)?;
             let record = launcher.instance(&instance)?.record;
             prepare_client(&launcher, &record)?;
+            Ok(ExitCode::SUCCESS)
+        }
+        ClientCommand::Controller {
+            state,
+            catalog,
+            root,
+        } => {
+            let launcher = open(&catalog, &root)?;
+            let dir = rk_launcher::app_dir();
+            let mut preferences = rk_launcher::preferences::load(&dir);
+            if state != "show" {
+                let on = state == "on";
+                if on {
+                    block_on(launcher.fetch_controllers())??;
+                }
+                preferences.controller = on;
+                rk_launcher::preferences::save(&dir, &preferences)?;
+            }
+            for (id, _) in launcher
+                .catalog()
+                .clients
+                .iter()
+                .filter(|(_, c)| c.controller.is_some())
+            {
+                println!(
+                    "{id}: controller play {}, files {}",
+                    if preferences.controller { "on" } else { "off" },
+                    if launcher.controller_ready(id) {
+                        "ready"
+                    } else {
+                        "not downloaded"
+                    }
+                );
+            }
             Ok(ExitCode::SUCCESS)
         }
         ClientCommand::Find {
@@ -1708,6 +1753,7 @@ fn main() -> Result<ExitCode> {
             root,
         } => {
             let launcher = open(&catalog, &root)?;
+            block_on(launcher.ensure_controllers())??;
             let client = launcher.prepare_client_for_lan(&emulator, &address)?;
             eprintln!("realmlist set to {address}; launching the game");
             block_on(async {

@@ -1081,8 +1081,9 @@ pub struct Asset {
 }
 
 /// An archive (`.zip` or `.7z`): a file of the module repository at its
-/// pinned commit (`path`), or the archive GitHub makes of another
-/// repository at a pinned commit (`repository` + `commit`, a `.zip`).
+/// pinned commit (`path`), the archive GitHub makes of another
+/// repository at a pinned commit (`repository` + `commit`, a `.zip`), or
+/// a `.zip` attached to a GitHub release (`url`, ADR 0036).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct AssetSource {
@@ -1095,6 +1096,9 @@ pub struct AssetSource {
     /// Full commit of `repository`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub commit: Option<String>,
+    /// A GitHub release file (`https://github.com/<owner>/<repo>/releases/download/...`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub url: Option<String>,
     pub size: u64,
     pub sha256: String,
 }
@@ -1102,15 +1106,37 @@ pub struct AssetSource {
 impl AssetSource {
     /// Download URL; `module` is the repository of the module declaring it.
     pub fn url(&self, module: &GitSource) -> Option<String> {
-        match (&self.path, &self.repository, &self.commit) {
-            (Some(path), None, None) => module.raw_url(path),
-            (None, Some(repo), Some(commit)) => {
+        match (&self.path, &self.repository, &self.commit, &self.url) {
+            (Some(path), None, None, None) => module.raw_url(path),
+            _ => self.standalone_url(),
+        }
+    }
+
+    /// Download URL of an asset that needs no module repository (a
+    /// client's controller set, ADR 0036): `repository` + `commit` or a
+    /// release `url`.
+    pub fn standalone_url(&self) -> Option<String> {
+        match (&self.path, &self.repository, &self.commit, &self.url) {
+            (None, None, None, Some(url)) => Self::release_url(url),
+            (None, Some(repo), Some(commit), None) => {
                 let repo = repo.strip_prefix("https://github.com/")?;
                 let repo = repo.trim_end_matches('/').trim_end_matches(".git");
                 Some(format!("https://github.com/{repo}/archive/{commit}.zip"))
             }
             _ => None,
         }
+    }
+
+    /// Only GitHub release files.
+    fn release_url(url: &str) -> Option<String> {
+        let rest = url.strip_prefix("https://github.com/")?;
+        let parts: Vec<&str> = rest.split('/').collect();
+        let ok = parts.len() == 6
+            && parts[2] == "releases"
+            && parts[3] == "download"
+            && parts.iter().all(|p| !p.is_empty() && *p != "..")
+            && parts[5].ends_with(".zip");
+        ok.then(|| url.to_string())
     }
 
     /// Whether the archive is a 7-Zip one (else a ZIP).
@@ -1196,10 +1222,64 @@ pub struct ClientManifest {
     /// Where add-ons go (`Interface/AddOns`), when the client has them.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub addons: Option<DirectoryRef>,
+    /// Playing with a controller (ADR 0036): add-ons and a mapper program,
+    /// turned on per computer.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub controller: Option<Controller>,
     /// Pre-extracted data for the emulators of this client, unless an
     /// emulator extracts its own (`dataExtraction`, ADR 0024).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub server_data: Option<ServerData>,
+}
+
+/// Controller play of a client (ADR 0036): add-on archives and the program
+/// that turns the controller into the keys the add-ons expect. The program
+/// starts the game (`{game}` in its arguments) and ends with it.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct Controller {
+    pub assets: Vec<Asset>,
+    pub mapper: Mapper,
+    /// The add-ons' first-start settings, matching the mapper's keys.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub setup: Option<ControllerSetup>,
+}
+
+/// A small add-on the launcher writes (ADR 0036): loaded before the
+/// controller add-ons (its folder name sorts first), it gives their saved
+/// settings a value when they have none yet, so they skip their setup
+/// screens. A player's own settings, once saved, replace it.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct ControllerSetup {
+    /// Folder name of the add-on (e.g. `!RealmKeeperController`).
+    pub addon: String,
+    /// The client's add-on interface version (`## Interface:`).
+    pub interface: String,
+    /// Saved variable (a Lua global) -> its first value.
+    pub saved_variables: BTreeMap<String, LuaValue>,
+}
+
+/// A value written into a Lua file: what add-on settings hold.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(untagged)]
+pub enum LuaValue {
+    Bool(bool),
+    Integer(i64),
+    Text(String),
+    Table(BTreeMap<String, LuaValue>),
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct Mapper {
+    /// The asset holding the program.
+    pub asset: String,
+    /// The program inside that archive (`/` separators).
+    pub program: String,
+    /// Its arguments; `{game}` = the game executable as the program sees it.
+    pub arguments: Vec<String>,
+    pub license: String,
 }
 
 /// Presentation of a client in the launcher. Emblems are original artwork

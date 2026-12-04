@@ -2,7 +2,9 @@
 //! computer stays awake during an install or an update, and Windows waits
 //! for the servers to stop cleanly before it shuts down or logs off.
 //! On Linux (ADR 0031) a logind inhibitor keeps it awake; at shutdown the
-//! servers get SIGTERM from systemd and stop cleanly on their own.
+//! servers get SIGTERM from systemd and stop cleanly on their own. Before
+//! the computer sleeps (a Steam Deck's power button), a logind delay lock
+//! gives the launcher time to save the players (ADR 0035).
 //!
 //! The only module of the app allowed `unsafe` (Win32 FFI): every block has
 //! a SAFETY comment.
@@ -177,4 +179,74 @@ pub fn open_steam_keyboard() -> bool {
 #[cfg(windows)]
 fn wide(text: &str) -> Vec<u16> {
     text.encode_utf16().chain(std::iter::once(0)).collect()
+}
+
+/// Calls `before_sleep(budget)` each time the computer is about to sleep,
+/// holding a logind "delay" lock until it returns: `budget` is the time
+/// logind grants (`InhibitDelayMaxUSec`, minus a margin). The lock is taken
+/// again after waking. Runs on a thread of its own for the launcher's
+/// lifetime; without logind (no system bus) it does nothing.
+#[cfg(target_os = "linux")]
+pub fn watch_sleep(before_sleep: impl Fn(std::time::Duration) + Send + 'static) {
+    let spawned = std::thread::Builder::new()
+        .name("sleep-watch".into())
+        .spawn(move || {
+            if let Err(e) = sleep_watch(&before_sleep) {
+                eprintln!("sleep watch unavailable: {e}");
+            }
+        });
+    if let Err(e) = spawned {
+        eprintln!("sleep watch not started: {e}");
+    }
+}
+
+#[cfg(target_os = "linux")]
+fn sleep_watch(before_sleep: &dyn Fn(std::time::Duration)) -> zbus::Result<()> {
+    use std::time::Duration;
+    let bus = zbus::blocking::Connection::system()?;
+    let manager = zbus::blocking::Proxy::new(
+        &bus,
+        "org.freedesktop.login1",
+        "/org/freedesktop/login1",
+        "org.freedesktop.login1.Manager",
+    )?;
+    // Subscribed before the lock is taken: no announcement is missed.
+    let announcements = manager.receive_signal("PrepareForSleep")?;
+    let granted = manager
+        .get_property::<u64>("InhibitDelayMaxUSec")
+        .map(Duration::from_micros)
+        .unwrap_or(Duration::from_secs(5));
+    // Half a second kept for releasing the lock; never more than 20 s.
+    let budget = granted
+        .saturating_sub(Duration::from_millis(500))
+        .min(Duration::from_secs(20));
+    // The lock is the descriptor itself: dropping it releases the lock.
+    let take = || {
+        manager
+            .call::<_, _, zbus::zvariant::OwnedFd>(
+                "Inhibit",
+                &(
+                    "sleep",
+                    "RealmKeeper",
+                    "Saving the players of the running realms",
+                    "delay",
+                ),
+            )
+            .ok()
+    };
+    let mut lock = take();
+    for announcement in announcements {
+        let Ok(going) = announcement.body().deserialize::<bool>() else {
+            continue;
+        };
+        if going {
+            if lock.is_some() {
+                before_sleep(budget);
+            }
+            lock = None; // the computer may sleep now
+        } else if lock.is_none() {
+            lock = take(); // awake again
+        }
+    }
+    Ok(())
 }

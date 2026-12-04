@@ -107,6 +107,14 @@ neuen Realm, wenn die Dateien für ihn neu sind.
    die Serverdateien erneut herunter und prüft sie. Deine Charaktere und
    Accounts bleiben erhalten.
 
+**Mit Controller spielen:** Mit Optionen › Spiel › Mit Controller spielen
+lädt der Launcher auch WoWpadX (`WoWpadX.exe`, das Programm, das den
+Controller in Tasten umsetzt) in den Ordner `assets` des Datenordners. Es
+sendet Tastendrücke an das Spiel, was manche Antivirenprogramme bei einem
+unbekannten Programm nicht mögen. Die Ausnahme für den Datenordner oben
+deckt es ab; wurde es entfernt, stelle es wieder her und schalte das
+Spielen mit Controller aus und wieder ein.
+
 **Avast und AVG:** Ihr CyberCapture schickt jedes Programm, das es noch
 nicht kennt, an ihr Labor, bevor es laufen darf, und jedes Launcher-Update
 ist für es ein neues Programm. Hält es RealmKeeper fest, warte auf das

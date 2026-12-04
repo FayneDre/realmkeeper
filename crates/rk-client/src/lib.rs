@@ -33,7 +33,8 @@ use thiserror::Error;
 
 pub use files::ManagedFile;
 pub use find::find;
-pub use runner::{runner, Runner};
+pub use runner::{protons, runner, Proton, Runner};
+
 pub use version::executable_build;
 
 #[derive(Debug, Error)]
@@ -426,30 +427,46 @@ impl Game {
 /// Starts the client from its folder. The child is independent of the
 /// launcher (closing the launcher never closes the game). `prefixes`: the
 /// client's folder in the data root, where Proton or Wine keep their
-/// prefix (unused on Windows).
+/// prefix (unused on Windows). `proton`: the player's choice, if any
+/// ([`runner`]).
 pub fn launch(
     manifest: &ClientManifest,
     state: &ClientState,
     prefixes: &Path,
+    proton: Option<&str>,
+    mapper: Option<&MapperRun>,
 ) -> Result<Game, ClientError> {
     let exe = state.path.join(&manifest.detection.executable);
-    let runner = runner()?;
+    let runner = runner(proton)?;
+    // With a controller (ADR 0036) the mapper starts the game and ends
+    // with it, in the same Proton or Wine prefix.
+    let (program, arguments) = match mapper {
+        None => (exe.clone(), Vec::new()),
+        Some(mapper) => {
+            let game = match runner {
+                Runner::Native => exe.to_string_lossy().into_owned(),
+                _ => wine_path(&exe),
+            };
+            (mapper.program.clone(), mapper.arguments_for(&game))
+        }
+    };
     let mut command = match &runner {
-        Runner::Native => tokio::process::Command::new(&exe),
+        Runner::Native => tokio::process::Command::new(&program),
         Runner::Proton { script, steam } => {
             let mut command = tokio::process::Command::new(script);
             command
                 .arg("run")
-                .arg(&exe)
+                .arg(&program)
                 .env("STEAM_COMPAT_CLIENT_INSTALL_PATH", steam);
             command
         }
         Runner::Wine(wine) => {
             let mut command = tokio::process::Command::new(wine);
-            command.arg(&exe);
+            command.arg(&program);
             command
         }
     };
+    command.args(&arguments);
     if let Some(prefix) = runner::prefix_dir(&runner, prefixes) {
         std::fs::create_dir_all(&prefix).map_err(ClientError::io(&prefix))?;
         let var = match runner {
@@ -464,9 +481,53 @@ pub fn launch(
         .stdout(std::process::Stdio::null())
         .stderr(std::process::Stdio::null())
         .spawn()
-        .map_err(ClientError::io(&exe))?;
+        .map_err(ClientError::io(&program))?;
     let watched = (runner != Runner::Native).then(|| exe.to_string_lossy().into_owned());
     Ok(Game { child, watched })
+}
+
+/// The program that turns a controller into keys (ADR 0036), unpacked.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct MapperRun {
+    pub program: PathBuf,
+    /// `{game}` stands for the game executable.
+    pub arguments: Vec<String>,
+}
+
+impl MapperRun {
+    fn arguments_for(&self, game: &str) -> Vec<String> {
+        self.arguments
+            .iter()
+            .map(|a| a.replace("{game}", game))
+            .collect()
+    }
+}
+
+/// A Linux path as a Windows program under Proton or Wine sees it: the
+/// `Z:` drive maps the root of the file system.
+fn wine_path(path: &Path) -> String {
+    format!("Z:{}", path.to_string_lossy().replace('/', "\\"))
+}
+
+#[cfg(test)]
+mod mapper_tests {
+    use super::*;
+
+    #[test]
+    fn the_game_is_named_as_the_mapper_sees_it() {
+        let mapper = MapperRun {
+            program: PathBuf::from("WoWpadX.exe"),
+            arguments: vec!["-l".into(), "{game}".into(), "-n".into()],
+        };
+        assert_eq!(
+            mapper.arguments_for(r"C:\Games\Wow.exe"),
+            ["-l", r"C:\Games\Wow.exe", "-n"]
+        );
+        assert_eq!(
+            wine_path(Path::new("/home/deck/Games/WoW 3.3.5/Wow.exe")),
+            r"Z:\home\deck\Games\WoW 3.3.5\Wow.exe"
+        );
+    }
 }
 
 #[cfg(test)]

@@ -115,6 +115,10 @@ emulators, clients and modules later **as data + a small driver**, never as rewr
 | The fork builds on Linux in its CI (Ubuntu 22.04/24.04, system Boost/OpenSSL/libmysqlclient); static Boost is requested on Windows only (`deps/boost/CMakeLists.txt`); on Linux the OpenSSL `legacy` provider comes from OpenSSL's module directory (`OPENSSL_MODULES` overrides it; the fork never checks the `OSSL_PROVIDER_load` result). On Linux configs are read from the compile-time `_CONF_DIR` (CMake `CONF_DIR`, default `<prefix>/etc`, also the install destination), not `configs/`: our build sets `-DCONF_DIR=configs` (relative to the working directory, like Windows). | fork `core-build-playerbots.yml`, `OpenSSLCrypto.cpp`, `Config.cpp` `GetConfigPath`, `src/cmake/showoptions.cmake` @ 32fd347 (2026-11-27) |
 | Arch ships **OpenSSL 4** (`core/openssl` 4.1.0: `libssl.so.4`); `libssl.so.3` only in the compat package `core/openssl-3` (3.5.9, providers in `/usr/lib/openssl-3/ossl-modules`). `archlinux:base` has no `openssl-3`: the Linux servers failed with `libssl.so.3: cannot open shared object file` → OpenSSL 3 + `legacy.so` bundled. | archlinux.org package API, Arch smoke test run 46065205234 (2026-11-28) |
 
+| Account data types: 0 global config, 1 character config, 2 global bindings, 3 character bindings, 4 global macros, 5 character macros, 6 character layout, 7 character chat; global ones in `acore_characters.account_data (accountId, type, time, data)`, per character in `character_account_data (guid, type, time, data)`; action bars in `character_action (guid, spec, button, action, type)`. | fork `WorldSession.h`, `data/sql/base/db_characters` @ 03fe795 (2026-12-04) |
+| ConsolePortLK `1.5.0-rc2` (tag = commit `9947937`, Artistic-2.0): eight add-on folders (ConsolePort, ConsolePortAdvanced, ConsolePortBar, ConsolePortHelp, ConsolePortKeyboard, ConsolePortLoader, ConsolePortUI_Loot, ConsolePortUI_Menu); GitHub archive 10 900 045 B, sha256 `63be186a…0fddf7a`. WoWpadX `1.0.0` (MIT, SDL3 + Qt) `WoWpadX-1.0.0-x64.zip` 22 195 216 B, sha256 `ebf85db0…8fc8c1`, `WoWpadX/WoWpadX.exe`: `-l <game>` starts the game and maps, `-n` headless, exits with the game unless `-k`, `--stop`. WoWpadX reads `settings.json`/`keybinds.json` and writes `log.txt` in its working folder (else AppData); without them its defaults (`KeybindDefaults.h`, modifier style 0: LB Shift, LT Ctrl, RB F7, RT F8, Y/B/A/X F9-F12, D-pad F1-F4, Back F5, Start F6, Guide Numpad *, paddles Numpad 0-3, stick WASD + H/V); `exportBindings` is unused. ConsolePortLK shows its controller choice while `ConsolePortSettings` is nil and its calibration while a button of its type has no key (`ConsolePortSettings.calibration` = button -> key) or `stickRadialType` is 0; it no longer loads `Controllers/WoWmapper.lua`. | GitHub releases, WoWpadX README + sources (`AppSettings`, `BindManager`, `Log`), ConsolePortLK `Init.lua`, `Splash.lua`, `Lookup.lua` @ 9947937 (2026-12-04) |
+| logind: `Inhibit("sleep", who, why, "delay")` returns a descriptor (the lock); `PrepareForSleep(bool)` announces sleep (true) and waking (false); the delay is capped by `InhibitDelayMaxUSec` (5 s default). | freedesktop logind D-Bus API (2026-12-04, Deck value to measure) |
+
 Update this table when a fact is (re)verified; date it.
 
 ## 5. Key decisions (see `docs/decisions/`)
@@ -303,6 +307,23 @@ Update this table when a fact is (re)verified; date it.
   `rk_winfw::elevated_entry` first in both `main`), only `RealmKeeper <realm>`
   rules; crate `rk-winfw` (Windows calls, `unsafe` with SAFETY comments);
   false positive checklist in the `release-app.yml` summary; FAQ `#antivirus`.
+- **0035** (Proposed) Players saved before sleep (Linux): logind `delay`
+  lock held by the app (`os::watch_sleep`, zbus), `PrepareForSleep(true)`
+  -> `saveall` of every running realm (`while_running`) within the granted
+  delay (max 20 s), lock taken again after waking.
+- **0036** (Proposed) Controller play: client manifest `controller`
+  (`assets` with a new release `url` source, `mapper` program + `{game}`
+  arguments); 3.3.5a = ConsolePortLK add-ons + WoWpadX (`-l {game} -n`, in
+  the game's Proton prefix, `Z:\` path); per-computer preference
+  `controller` (Options > Game, `rk client controller on|off|show`),
+  downloaded when turned on, never pruned; error `controller.missing`;
+  `setup` = add-on `!RealmKeeperController` written by the launcher, giving
+  `ConsolePortSettings` (type, calibration = WoWpadX default keys) a first
+  value so ConsolePortLK skips its setup screens.
+- **0037** (Proposed) Action bars per computer: AzerothCore driver swaps
+  `character_action` + account data types 2/3/6 of player accounts in
+  `prepare_start` when `DriverContext::device` (handoff machine id)
+  differs from `rk_device_state`; tables `rk_device_*` in characters.
 - Scope v1: solo + LAN; Internet later. Linux (ADR 0031) in progress; macOS later.
 
 Never re-propose rejected options (MariaDB, Docker/WSL2, per-combination builds,

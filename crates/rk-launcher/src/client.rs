@@ -63,7 +63,11 @@ impl Launcher {
         if let Some((missing, _)) = files.iter().find(|(src, _)| !src.is_file()) {
             return Err(LauncherError::MissingAsset(missing.clone()));
         }
-        let addons = install::assets::addon_files(&self.layout, &assets);
+        let mut addons = install::assets::addon_files(&self.layout, &assets);
+        let controller = self.controller_play(&manifest)?;
+        if let Some(play) = &controller {
+            addons.extend(play.addons.iter().cloned());
+        }
         // A selected add-on whose folder is gone or empty: apply again.
         for asset in &assets {
             for addon in &asset.asset.addons {
@@ -99,6 +103,7 @@ impl Launcher {
             report,
             lock,
             prefixes,
+            mapper: controller.map(|play| play.mapper),
         })
     }
 
@@ -123,7 +128,14 @@ impl Launcher {
         let mut state = rk_client::load(&dir, &manifest.id)?
             .ok_or_else(|| LauncherError::NoClient(manifest.version.clone()))?;
         let server = format!("lan-{address}");
-        let report = rk_client::prepare(&dir, &manifest, &mut state, address, &server, &[], &[])?;
+        // The controller is this computer's: it comes along to a LAN realm.
+        let controller = self.controller_play(&manifest)?;
+        let addons = controller
+            .as_ref()
+            .map(|play| play.addons.clone())
+            .unwrap_or_default();
+        let report =
+            rk_client::prepare(&dir, &manifest, &mut state, address, &server, &[], &addons)?;
         let prefixes = dir.join(format!("{}.prefix", manifest.id));
         Ok(PreparedClient {
             manifest,
@@ -131,6 +143,7 @@ impl Launcher {
             report,
             lock,
             prefixes,
+            mapper: controller.map(|play| play.mapper),
         })
     }
 }

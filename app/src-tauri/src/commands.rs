@@ -302,6 +302,41 @@ pub fn update_shutdown_block(app: &AppHandle, ending: Option<&str>) {
     }
 }
 
+/// Saves the players of every running realm (`saveall`, waits for its
+/// reply) within `budget`: the computer is about to sleep (ADR 0035). A
+/// realm starting or stopping is skipped (its servers save on their own).
+#[cfg(target_os = "linux")]
+pub fn save_before_sleep(app: &AppHandle, budget: std::time::Duration) {
+    let state = app.state::<AppState>();
+    let controls: Vec<_> = state
+        .sessions
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .values()
+        .map(Session::control)
+        .collect();
+    if controls.is_empty() {
+        return;
+    }
+    tauri::async_runtime::block_on(async move {
+        // All at once: a slow realm does not use up the others' time.
+        let saves: Vec<_> = controls
+            .into_iter()
+            .map(|control| {
+                tauri::async_runtime::spawn(async move {
+                    let _ = control.while_running(async {}).await;
+                })
+            })
+            .collect();
+        let _ = tokio::time::timeout(budget, async {
+            for save in saves {
+                let _ = save.await;
+            }
+        })
+        .await;
+    });
+}
+
 /// Asks every running session to stop cleanly (tray menu).
 pub fn stop_all(app: &AppHandle) {
     let state = app.state::<AppState>();
@@ -980,13 +1015,14 @@ pub async fn party_members(
 /// Points the game at a realm hosted on another computer and launches it;
 /// the client stays locked until the game exits.
 #[tauri::command]
-pub fn join_lan(
+pub async fn join_lan(
     app: AppHandle,
     state: State<'_, AppState>,
     emulator: String,
     address: String,
 ) -> Result<()> {
     let launcher = state.launcher()?;
+    launcher.ensure_controllers().await.map_err(ui)?;
     let client = launcher
         .prepare_client_for_lan(&emulator, &address)
         .map_err(ui)?;
@@ -1802,8 +1838,10 @@ pub fn stop_instance(state: State<'_, AppState>, id: String) {
 /// Launches the game for an instance whose servers are running (or
 /// starting: it is launched once they are ready).
 #[tauri::command]
-pub fn launch_game(state: State<'_, AppState>, id: String, keep_running: bool) -> Result<()> {
+pub async fn launch_game(state: State<'_, AppState>, id: String, keep_running: bool) -> Result<()> {
     let launcher = state.launcher()?;
+    // Controller files gone with the last realm's downloads: fetched again.
+    launcher.ensure_controllers().await.map_err(ui)?;
     let sessions = state.sessions.lock().unwrap_or_else(|e| e.into_inner());
     let session = sessions
         .get(&id)
@@ -2108,8 +2146,49 @@ pub fn preferences() -> Preferences {
     preferences::load(&rk_launcher::app_dir())
 }
 
+/// Linux: the Protons installed with Steam, best first (folder names, as
+/// the `proton` preference keeps them). Empty elsewhere.
 #[tauri::command]
-pub fn set_preferences(preferences: Preferences) -> Result<Preferences> {
+pub async fn protons() -> Vec<String> {
+    tauri::async_runtime::spawn_blocking(|| {
+        rk_client::protons().into_iter().map(|p| p.name).collect()
+    })
+    .await
+    .unwrap_or_default()
+}
+
+/// Whether a game version of the catalog can be played with a controller
+/// (ADR 0036).
+#[tauri::command]
+pub fn controller_available(state: State<'_, AppState>) -> Result<bool> {
+    let launcher = state.launcher()?;
+    Ok(launcher
+        .catalog()
+        .clients
+        .values()
+        .any(|client| client.controller.is_some()))
+}
+
+/// Turns controller play on (its add-ons and mapper downloaded first) or
+/// off, on this computer (ADR 0036).
+#[tauri::command]
+pub async fn set_controller(state: State<'_, AppState>, on: bool) -> Result<Preferences> {
+    if on {
+        let launcher = state.launcher()?;
+        launcher.fetch_controllers().await.map_err(ui)?;
+    }
+    let dir = rk_launcher::app_dir();
+    let mut preferences = preferences::load(&dir);
+    preferences.controller = on;
+    preferences::save(&dir, &preferences).map_err(|e| app_error("unknown", e))?;
+    Ok(preferences)
+}
+
+#[tauri::command]
+pub fn set_preferences(mut preferences: Preferences) -> Result<Preferences> {
+    // Only `set_controller` changes it (after its download): a change of
+    // another option sent meanwhile carries an older value.
+    preferences.controller = preferences::load(&rk_launcher::app_dir()).controller;
     preferences::save(&rk_launcher::app_dir(), &preferences)
         .map_err(|e| app_error("unknown", e))?;
     Ok(preferences)

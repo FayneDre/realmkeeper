@@ -42,7 +42,7 @@
   const FAQ_SECTIONS: [RegExp, string][] = [
     [/^client\./, "client"],
     [/^(location|disk)\./, "location"],
-    [/^(security\.|server\.filesMissing|instance\.damaged|assets\.)/, "antivirus"],
+    [/^(security\.|server\.filesMissing|instance\.damaged|assets\.|controller\.)/, "antivirus"],
     [/^port\./, "ports"],
     [/^(network|index|appUpdate)\./, "network"],
     [/^instance\.moved$/, "servers"],

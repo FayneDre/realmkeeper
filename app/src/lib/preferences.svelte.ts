@@ -26,4 +26,9 @@ export const preferences = {
     if (!current) return;
     current = await api.setPreferences({ ...current, ...change });
   },
+  /** Controller play on (downloads its files first) or off. */
+  async setController(on: boolean): Promise<void> {
+    if (!current) return;
+    current = await api.setController(on);
+  },
 };

@@ -10,7 +10,12 @@
   },
   "game": "wow",
   "branding": {
-    "shortName": { "en": "Wrath of the Lich King", "fr": "Wrath of the Lich King", "de": "Wrath of the Lich King", "es": "Wrath of the Lich King" },
+    "shortName": {
+      "en": "Wrath of the Lich King",
+      "fr": "Wrath of the Lich King",
+      "de": "Wrath of the Lich King",
+      "es": "Wrath of the Lich King"
+    },
     "emblem": "frost-shield",
     "accent": "#7cc4f0"
   },
@@ -51,6 +56,121 @@
   },
   "addons": {
     "directory": "Interface/AddOns"
+  },
+  "controller": {
+    "assets": [
+      {
+        "id": "consoleportlk",
+        "source": {
+          "repository": "https://github.com/leoaviana/ConsolePortLK",
+          "commit": "994793729ca4a5b97e87df7ce6b986ec2a370d55",
+          "size": 10900045,
+          "sha256": "63be186a1fe71fc0c9e2cca5503a76da1697f43c389a18c160dc7559d0fddf7a"
+        },
+        "addons": [
+          {
+            "from": "ConsolePortLK-994793729ca4a5b97e87df7ce6b986ec2a370d55/ConsolePort",
+            "to": "ConsolePort"
+          },
+          {
+            "from": "ConsolePortLK-994793729ca4a5b97e87df7ce6b986ec2a370d55/ConsolePortAdvanced",
+            "to": "ConsolePortAdvanced"
+          },
+          {
+            "from": "ConsolePortLK-994793729ca4a5b97e87df7ce6b986ec2a370d55/ConsolePortBar",
+            "to": "ConsolePortBar"
+          },
+          {
+            "from": "ConsolePortLK-994793729ca4a5b97e87df7ce6b986ec2a370d55/ConsolePortHelp",
+            "to": "ConsolePortHelp"
+          },
+          {
+            "from": "ConsolePortLK-994793729ca4a5b97e87df7ce6b986ec2a370d55/ConsolePortKeyboard",
+            "to": "ConsolePortKeyboard"
+          },
+          {
+            "from": "ConsolePortLK-994793729ca4a5b97e87df7ce6b986ec2a370d55/ConsolePortLoader",
+            "to": "ConsolePortLoader"
+          },
+          {
+            "from": "ConsolePortLK-994793729ca4a5b97e87df7ce6b986ec2a370d55/ConsolePortUI_Loot",
+            "to": "ConsolePortUI_Loot"
+          },
+          {
+            "from": "ConsolePortLK-994793729ca4a5b97e87df7ce6b986ec2a370d55/ConsolePortUI_Menu",
+            "to": "ConsolePortUI_Menu"
+          }
+        ]
+      },
+      {
+        "id": "wowpadx",
+        "source": {
+          "url": "https://github.com/leoaviana/WoWpadX/releases/download/1.0.0/WoWpadX-1.0.0-x64.zip",
+          "size": 22195216,
+          "sha256": "ebf85db0b3012d1c3f111f9a39ee429f7b70ecf26ab429ea05d1c01aa08fc8c1"
+        }
+      }
+    ],
+    "mapper": {
+      "asset": "wowpadx",
+      "program": "WoWpadX/WoWpadX.exe",
+      "arguments": [
+        "-l",
+        "{game}",
+        "-n"
+      ],
+      "license": "MIT"
+    },
+    "setup": {
+      "addon": "!RealmKeeperController",
+      "interface": "30300",
+      "savedVariables": {
+        "ConsolePortSettings": {
+          "type": "XBOX",
+          "UIdropDownFix": true,
+          "CP_M1": "CP_TL1",
+          "CP_M2": "CP_TL2",
+          "CP_T1": "CP_TR1",
+          "CP_T2": "CP_TR2",
+          "CP_T3": "CP_L_GRIP1",
+          "CP_T4": "CP_R_GRIP1",
+          "CP_T5": "CP_L_GRIP2",
+          "CP_T6": "CP_R_GRIP2",
+          "actionBarStyle": 4,
+          "autoExtra": true,
+          "autoSellJunk": true,
+          "autoInteract": false,
+          "disableSmartMouse": false,
+          "preventMouseDrift": false,
+          "turnCharacter": false,
+          "mouseOnMove": false,
+          "mouseOnJump": false,
+          "unitHotkeyPool": "player$;party%d$;raid%d+$",
+          "skipGuideBtn": true,
+          "stickRadialType": 1,
+          "stickRadialLocal": false,
+          "calibration": {
+            "CP_R_UP": "F9",
+            "CP_R_RIGHT": "F10",
+            "CP_R_DOWN": "F11",
+            "CP_R_LEFT": "F12",
+            "CP_L_UP": "F1",
+            "CP_L_RIGHT": "F2",
+            "CP_L_DOWN": "F3",
+            "CP_L_LEFT": "F4",
+            "CP_X_LEFT": "F5",
+            "CP_X_RIGHT": "F6",
+            "CP_X_CENTER": "NUMPADMULTIPLY",
+            "CP_T1": "F7",
+            "CP_T2": "F8",
+            "CP_T3": "NUMPAD2",
+            "CP_T4": "NUMPAD0",
+            "CP_T5": "NUMPAD3",
+            "CP_T6": "NUMPAD1"
+          }
+        }
+      }
+    }
   },
   "cache": {
     "directory": "Cache"

@@ -8,7 +8,7 @@ use serde::{Deserialize, Serialize};
 
 const FILE: &str = "preferences.json";
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
 pub struct Preferences {
     /// Back up the player data once a day, when the servers stop.
@@ -18,6 +18,13 @@ pub struct Preferences {
     /// Leave the servers running when the game closes (a LAN realm always
     /// does: other players may still be on it).
     pub keep_servers_running: bool,
+    /// Linux: the Proton that starts the game (its folder name, as
+    /// `rk_client::protons` lists it); `None`: the newest installed. A
+    /// choice no longer installed falls back to the newest.
+    pub proton: Option<String>,
+    /// Play with a controller (ADR 0036): the client's controller add-ons
+    /// are installed and its mapper starts the game.
+    pub controller: bool,
 }
 
 impl Default for Preferences {
@@ -26,6 +33,8 @@ impl Default for Preferences {
             daily_backup: true,
             hide_while_playing: true,
             keep_servers_running: false,
+            proton: None,
+            controller: false,
         }
     }
 }
@@ -65,6 +74,8 @@ mod tests {
             daily_backup: true,
             hide_while_playing: false,
             keep_servers_running: true,
+            proton: Some("GE-Proton10-25".into()),
+            controller: true,
         };
         save(dir.path(), &changed).unwrap();
         assert_eq!(load(dir.path()), changed);

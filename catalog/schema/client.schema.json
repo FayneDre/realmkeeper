@@ -24,7 +24,11 @@
     "branding": {
       "description": "How the launcher presents this client (side bar, accent colour). Emblems are original artwork shipped with the launcher, never Blizzard logos (principle 7).",
       "type": "object",
-      "required": ["shortName", "emblem", "accent"],
+      "required": [
+        "shortName",
+        "emblem",
+        "accent"
+      ],
       "properties": {
         "shortName": {
           "description": "Expansion name shown next to the emblem.",
@@ -107,11 +111,22 @@
         "saved": {
           "description": "Settings file where the client also saves the address. When the file exists, its lines starting with 'prefix' (any case) are rewritten with 'line'.",
           "type": "object",
-          "required": ["file", "prefix", "line"],
+          "required": [
+            "file",
+            "prefix",
+            "line"
+          ],
           "properties": {
-            "file": { "type": "string" },
-            "prefix": { "type": "string", "minLength": 1 },
-            "line": { "type": "string" }
+            "file": {
+              "type": "string"
+            },
+            "prefix": {
+              "type": "string",
+              "minLength": 1
+            },
+            "line": {
+              "type": "string"
+            }
           },
           "additionalProperties": false
         }
@@ -121,11 +136,23 @@
     "localeSetting": {
       "description": "Settings line that picks the game's language among the installed ones, written before every launch: lines starting with 'prefix' (any case) are replaced by 'line', which is added when missing.",
       "type": "object",
-      "required": ["file", "prefix", "line"],
+      "required": [
+        "file",
+        "prefix",
+        "line"
+      ],
       "properties": {
-        "file": { "type": "string" },
-        "prefix": { "type": "string", "minLength": 1 },
-        "line": { "type": "string", "pattern": "[{]locale[}]" }
+        "file": {
+          "type": "string"
+        },
+        "prefix": {
+          "type": "string",
+          "minLength": 1
+        },
+        "line": {
+          "type": "string",
+          "pattern": "[{]locale[}]"
+        }
       },
       "additionalProperties": false
     },
@@ -154,6 +181,9 @@
         }
       },
       "additionalProperties": false
+    },
+    "controller": {
+      "$ref": "#/$defs/controller"
     },
     "cache": {
       "type": "object",
@@ -212,5 +242,109 @@
       "additionalProperties": false
     }
   },
-  "additionalProperties": false
+  "additionalProperties": false,
+  "$defs": {
+    "controller": {
+      "description": "Playing with a controller (ADR 0036): add-ons that give the game a controller interface, and a program that turns the controller into the keys they expect, run in place of the game (it starts the game and ends with it). Downloaded from upstream, never re-hosted; turned on per computer in the launcher's options.",
+      "type": "object",
+      "required": [
+        "assets",
+        "mapper"
+      ],
+      "properties": {
+        "assets": {
+          "description": "Archives from GitHub ('repository' + 'commit', or a release 'url'): add-ons ('addons') and the mapper program. No 'client' or 'server' files.",
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "module.schema.json#/$defs/asset"
+          }
+        },
+        "mapper": {
+          "type": "object",
+          "required": [
+            "asset",
+            "program",
+            "arguments",
+            "license"
+          ],
+          "properties": {
+            "asset": {
+              "description": "The asset holding the program.",
+              "$ref": "common.schema.json#/$defs/id"
+            },
+            "program": {
+              "description": "The program inside that archive ('/' separators).",
+              "type": "string",
+              "pattern": "^[^/\\\\][^\\\\]*\\.exe$"
+            },
+            "arguments": {
+              "description": "Its arguments; '{game}' is the game executable as the program sees it (a Windows path: Z:\\ under Proton or Wine).",
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "license": {
+              "$ref": "common.schema.json#/$defs/spdxLicense"
+            }
+          },
+          "additionalProperties": false
+        },
+        "setup": {
+          "description": "A small add-on the launcher writes (its folder name sorts before the controller add-ons, so it loads first): it gives their saved settings a first value matching the mapper's keys, so their setup screens never show. A player's own saved settings replace it.",
+          "type": "object",
+          "required": [
+            "addon",
+            "interface",
+            "savedVariables"
+          ],
+          "properties": {
+            "addon": {
+              "description": "Folder name of the add-on.",
+              "type": "string",
+              "pattern": "^![A-Za-z0-9_]+$"
+            },
+            "interface": {
+              "description": "The client's add-on interface version ('## Interface:').",
+              "type": "string",
+              "pattern": "^[0-9]+$"
+            },
+            "savedVariables": {
+              "description": "Saved variable (Lua global) -> its first value.",
+              "type": "object",
+              "propertyNames": {
+                "pattern": "^[A-Za-z_][A-Za-z0-9_]*$"
+              },
+              "additionalProperties": {
+                "$ref": "#/$defs/luaValue"
+              }
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "luaValue": {
+      "description": "A value written into a Lua file: boolean, integer, text, or a table of them.",
+      "oneOf": [
+        {
+          "type": "boolean"
+        },
+        {
+          "type": "integer"
+        },
+        {
+          "type": "string"
+        },
+        {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/luaValue"
+          }
+        }
+      ]
+    }
+  }
 }
