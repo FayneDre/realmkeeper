@@ -654,7 +654,9 @@ impl Launcher {
         if configs_point_elsewhere(&self.layout.instance(id)) {
             return Err(LauncherError::Moved(id.to_owned()));
         }
-        let server = rk_runtime::Server::open(&self.catalog, &self.layout, id)?;
+        // Action bars and key bindings follow the computer (ADR 0037).
+        let device = handoff::settings(&app_dir()).ok().map(|s| s.machine_id);
+        let server = rk_runtime::Server::open(&self.catalog, &self.layout, id)?.with_device(device);
         let missing = self.missing_binaries(server.record())?;
         if !missing.is_empty() {
             return Err(LauncherError::FilesMissing {

@@ -118,6 +118,28 @@ INSERT INTO acore_world.game_tele VALUES
 INSERT INTO acore_world.creature_template (entry, name) VALUES
   (190010, 'Warpweaver'), (601015, 'Beauregard Boneglitter'), (290011, 'Reagent Banker');
 INSERT INTO acore_world.creature (guid, id, map) VALUES (5300678, 1, 0);
+CREATE TABLE acore_characters.character_action (
+  guid int unsigned NOT NULL DEFAULT '0',
+  spec tinyint unsigned NOT NULL DEFAULT '0',
+  button tinyint unsigned NOT NULL DEFAULT '0',
+  action int unsigned NOT NULL DEFAULT '0',
+  type tinyint unsigned NOT NULL DEFAULT '0',
+  PRIMARY KEY (guid, spec, button)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+CREATE TABLE acore_characters.account_data (
+  accountId int unsigned NOT NULL DEFAULT '0',
+  type tinyint unsigned NOT NULL DEFAULT '0',
+  time int unsigned NOT NULL DEFAULT '0',
+  data blob NOT NULL,
+  PRIMARY KEY (accountId, type)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+CREATE TABLE acore_characters.character_account_data (
+  guid int unsigned NOT NULL DEFAULT '0',
+  type tinyint unsigned NOT NULL DEFAULT '0',
+  time int unsigned NOT NULL DEFAULT '0',
+  data blob NOT NULL,
+  PRIMARY KEY (guid, type)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 ";
 
 /// Created by worldserver at its first start, so absent before it.
@@ -254,6 +276,7 @@ async fn driver_statements_run_on_mysql() {
         configs: &configs,
         spawns: &spawns,
         module_databases: &module_databases,
+        device: None,
     };
     let driver = AzerothCore;
 
@@ -334,4 +357,100 @@ async fn driver_statements_run_on_mysql() {
     assert_eq!(query(&db, placed).await, ["6"], "spawns are replaced");
     let all = "SELECT COUNT(*) FROM acore_world.creature;";
     assert_eq!(query(&db, all).await, ["7"], "other spawns are kept");
+
+    // Action bars and key bindings per computer (ADR 0037): the desktop
+    // plays first, then the Deck, then the desktop again.
+    let botty = guid + 1;
+    let desk = DriverContext {
+        device: Some("00000000000000aa"),
+        ..cx
+    };
+    let deck = DriverContext {
+        device: Some("00000000000000bb"),
+        ..cx
+    };
+    let sql = format!(
+        "INSERT INTO acore_characters.character_action VALUES            ({guid}, 0, 0, 133, 0), ({guid}, 0, 1, 116, 0), ({botty}, 0, 0, 9, 0);
+         INSERT INTO acore_characters.account_data VALUES            ({player}, 2, 100, 'desk keys'), ({player}, 4, 100, 'macros');
+         INSERT INTO acore_characters.character_account_data VALUES            ({guid}, 3, 100, 'desk char keys'), ({guid}, 6, 100, 'desk layout'), ({guid}, 7, 100, 'chat');"
+    );
+    db.execute(&sql).await.unwrap();
+    let bars = "SELECT guid, button, action FROM acore_characters.character_action                 ORDER BY guid, button;";
+    let data = "SELECT accountId, type, time, data FROM acore_characters.account_data                 ORDER BY accountId, type;";
+    let char_data = "SELECT guid, type, data FROM acore_characters.character_account_data                      ORDER BY guid, type;";
+    driver.prepare_start(&desk).await.unwrap();
+    driver.prepare_start(&desk).await.unwrap();
+    let desk_bars = vec![
+        format!("{guid}	0	133"),
+        format!("{guid}	1	116"),
+        format!("{botty}	0	9"),
+    ];
+    assert_eq!(
+        query(&db, bars).await,
+        desk_bars,
+        "same computer: nothing moves"
+    );
+
+    // First start on the Deck: it has no bars yet, so it starts from the
+    // desktop's; the player changes them there.
+    driver.prepare_start(&deck).await.unwrap();
+    assert_eq!(query(&db, bars).await, desk_bars);
+    let sql = format!(
+        "DELETE FROM acore_characters.character_action WHERE guid = {guid};
+         INSERT INTO acore_characters.character_action VALUES ({guid}, 0, 5, 642, 0);
+         UPDATE acore_characters.character_action SET action = 10 WHERE guid = {botty};
+         UPDATE acore_characters.account_data SET time = 200, data = 'deck keys' WHERE type = 2;
+         UPDATE acore_characters.account_data SET time = 200, data = 'new macros' WHERE type = 4;
+         UPDATE acore_characters.character_account_data SET data = 'deck layout' WHERE type = 6;"
+    );
+    db.execute(&sql).await.unwrap();
+
+    // Back on the desktop: its bars and bindings, the Deck's macros, the
+    // bot untouched.
+    driver.prepare_start(&desk).await.unwrap();
+    assert_eq!(
+        query(&db, bars).await,
+        [
+            format!("{guid}	0	133"),
+            format!("{guid}	1	116"),
+            format!("{botty}	0	10"),
+        ]
+    );
+    assert_eq!(
+        query(&db, data).await,
+        [
+            format!("{player}	2	100	desk keys"),
+            format!("{player}	4	200	new macros"),
+        ]
+    );
+    assert_eq!(
+        query(&db, char_data).await,
+        [
+            format!("{guid}	3	desk char keys"),
+            format!("{guid}	6	desk layout"),
+            format!("{guid}	7	chat"),
+        ]
+    );
+
+    // And the Deck again: its own.
+    driver.prepare_start(&deck).await.unwrap();
+    assert_eq!(
+        query(&db, bars).await,
+        [format!("{guid}	5	642"), format!("{botty}	0	10")]
+    );
+    assert_eq!(
+        query(&db, data).await,
+        [
+            format!("{player}	2	200	deck keys"),
+            format!("{player}	4	200	new macros"),
+        ]
+    );
+    assert_eq!(
+        query(&db, char_data).await,
+        [
+            format!("{guid}	3	desk char keys"),
+            format!("{guid}	6	deck layout"),
+            format!("{guid}	7	chat"),
+        ]
+    );
 }

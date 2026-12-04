@@ -63,6 +63,8 @@ pub struct Server {
     table_sql: String,
     /// The database started alone beforehand: the start takes its lock over.
     held: std::sync::Mutex<Option<DatabaseHold>>,
+    /// This computer, for what players keep per computer (ADR 0037).
+    device: Option<String>,
 }
 
 /// The database of an instance started alone (to look at it with a SQL
@@ -156,7 +158,14 @@ impl Server {
             processes,
             logs,
             held: std::sync::Mutex::new(None),
+            device: None,
         })
+    }
+
+    /// Names the computer that starts the realm (ADR 0037).
+    pub fn with_device(mut self, device: Option<String>) -> Self {
+        self.device = device;
+        self
     }
 
     /// Starts the database alone (or adopts one already up) and holds the
@@ -245,6 +254,7 @@ impl Server {
             configs: &self.paths_configs,
             spawns: &self.spawns,
             module_databases: &self.module_databases,
+            device: self.device.as_deref(),
         }
     }
 

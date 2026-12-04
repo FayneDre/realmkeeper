@@ -737,6 +737,7 @@ impl PostInstall {
             configs: &self.configs,
             spawns: &[],
             module_databases: &[],
+            device: None,
         };
         let mut bindings = Bindings::load(&self.bindings)?;
         for (module, steps) in &self.modules {

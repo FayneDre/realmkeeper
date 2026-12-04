@@ -28,6 +28,10 @@ pub struct DriverContext<'a> {
     /// Databases of the enabled modules (`extraDatabases`, e.g. Playerbots),
     /// in resolution order; empty outside a start.
     pub module_databases: &'a [Database],
+    /// The computer that starts the realm (16 hex, the handoff machine id):
+    /// the players' action bars and key bindings are kept per computer
+    /// (ADR 0037). `None` outside a start.
+    pub device: Option<&'a str>,
 }
 
 impl DriverContext<'_> {

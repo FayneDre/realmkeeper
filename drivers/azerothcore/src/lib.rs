@@ -97,6 +97,11 @@ impl EmulatorDriver for AzerothCore {
                 .database("world")
                 .ok_or(AccountError::MissingDatabase("world"))?;
             cx.db.execute(&spawns_sql(world, cx.spawns)?).await?;
+            if let (Some(device), Some(characters)) = (cx.device, cx.database("characters")) {
+                cx.db
+                    .execute(&device_sql(characters, auth, device)?)
+                    .await?;
+            }
             if let Some(playerbots) = cx.database("playerbots") {
                 // Absent until worldserver has created the Playerbots tables.
                 let exists = cx.db.execute(&account_type_exists_sql(playerbots)).await?;
@@ -645,6 +650,80 @@ fn account_type_cleanup_sql(auth: &str, playerbots: &str) -> String {
          WHERE account_id NOT IN (SELECT id FROM `{auth}`.account \
          WHERE username LIKE '{BOT_ACCOUNT_PREFIX}%');\n"
     )
+}
+
+/// Account data kept per computer (ADR 0037): key bindings (account-wide,
+/// type 2) and per character (3), interface layout (6). Macros and chat
+/// settings (4, 5, 7) and the game settings (0, 1) are shared.
+const DEVICE_ACCOUNT_TYPES: &str = "2";
+const DEVICE_CHARACTER_TYPES: &str = "3, 6";
+
+/// Action bars and key bindings per computer (ADR 0037): when the realm
+/// starts on another computer than last time, the players' current ones
+/// are kept as the last computer's, and this computer's (when it has some)
+/// put back. Bots are left out. One transaction; nothing moves when the
+/// computer is the same.
+fn device_sql(characters: &str, auth: &str, device: &str) -> Result<String, AccountError> {
+    let valid =
+        !device.is_empty() && device.len() <= 32 && device.bytes().all(|b| b.is_ascii_hexdigit());
+    if !valid {
+        return Err(AccountError::Unexpected(format!("computer id {device:?}")));
+    }
+    let players = format!(
+        "SELECT guid FROM `{characters}`.characters WHERE account IN \
+         (SELECT id FROM `{auth}`.account WHERE username NOT LIKE '{BOT_ACCOUNT_PREFIX}%')"
+    );
+    let player_accounts =
+        format!("SELECT id FROM `{auth}`.account WHERE username NOT LIKE '{BOT_ACCOUNT_PREFIX}%'");
+    Ok(format!(
+        "USE `{characters}`;
+CREATE TABLE IF NOT EXISTS rk_device_state (
+  id tinyint unsigned NOT NULL, device varchar(32) NOT NULL, PRIMARY KEY (id)
+) ENGINE=InnoDB;
+CREATE TABLE IF NOT EXISTS rk_device_action (
+  device varchar(32) NOT NULL, guid int unsigned NOT NULL, spec tinyint unsigned NOT NULL,
+  button tinyint unsigned NOT NULL, action int unsigned NOT NULL, type tinyint unsigned NOT NULL,
+  PRIMARY KEY (device, guid, spec, button)
+) ENGINE=InnoDB;
+CREATE TABLE IF NOT EXISTS rk_device_account_data (
+  device varchar(32) NOT NULL, scope tinyint unsigned NOT NULL, owner int unsigned NOT NULL,
+  type tinyint unsigned NOT NULL, time int unsigned NOT NULL, data blob NOT NULL,
+  PRIMARY KEY (device, scope, owner, type)
+) ENGINE=InnoDB;
+START TRANSACTION;
+SET @rk_last = (SELECT device FROM rk_device_state WHERE id = 1 FOR UPDATE);
+SET @rk_swap = @rk_last IS NOT NULL AND @rk_last <> '{device}';
+DELETE FROM rk_device_action WHERE @rk_swap AND device = @rk_last;
+INSERT INTO rk_device_action (device, guid, spec, button, action, type)
+  SELECT @rk_last, guid, spec, button, action, type FROM character_action
+  WHERE @rk_swap AND guid IN ({players});
+DELETE FROM rk_device_account_data WHERE @rk_swap AND device = @rk_last;
+INSERT INTO rk_device_account_data (device, scope, owner, type, time, data)
+  SELECT @rk_last, 0, accountId, type, time, data FROM account_data
+  WHERE @rk_swap AND type IN ({DEVICE_ACCOUNT_TYPES}) AND accountId IN ({player_accounts});
+INSERT INTO rk_device_account_data (device, scope, owner, type, time, data)
+  SELECT @rk_last, 1, guid, type, time, data FROM character_account_data
+  WHERE @rk_swap AND type IN ({DEVICE_CHARACTER_TYPES}) AND guid IN ({players});
+DELETE FROM character_action WHERE @rk_swap AND guid IN
+  (SELECT guid FROM rk_device_action WHERE device = '{device}');
+INSERT INTO character_action (guid, spec, button, action, type)
+  SELECT guid, spec, button, action, type FROM rk_device_action
+  WHERE @rk_swap AND device = '{device}' AND guid IN ({players});
+DELETE FROM account_data WHERE @rk_swap AND (accountId, type) IN
+  (SELECT owner, type FROM rk_device_account_data WHERE device = '{device}' AND scope = 0);
+INSERT INTO account_data (accountId, type, time, data)
+  SELECT owner, type, time, data FROM rk_device_account_data
+  WHERE @rk_swap AND device = '{device}' AND scope = 0 AND owner IN ({player_accounts});
+DELETE FROM character_account_data WHERE @rk_swap AND (guid, type) IN
+  (SELECT owner, type FROM rk_device_account_data WHERE device = '{device}' AND scope = 1);
+INSERT INTO character_account_data (guid, type, time, data)
+  SELECT owner, type, time, data FROM rk_device_account_data
+  WHERE @rk_swap AND device = '{device}' AND scope = 1 AND owner IN ({players});
+INSERT INTO rk_device_state (id, device) VALUES (1, '{device}') AS new
+  ON DUPLICATE KEY UPDATE device = new.device;
+COMMIT;
+"
+    ))
 }
 
 /// Points realm 1 at the address players connect to, with its type.
