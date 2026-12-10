@@ -59,7 +59,7 @@ windows-sys = "0.61"
 # COM interfaces of the Windows firewall and network list (rk-winfw, ADR 0034).
 windows = "0.62"
 # logind's sleep announcements on Linux (ADR 0035); already in Tauri's tree.
-zbus = "5"
+zbus = "6"
 # Directory links without privileges (server data overlay, ADR 0013).
 junction = "2"
 # .tar.xz downloads and Debian packages on Linux (ADR 0031), pure Rust.
