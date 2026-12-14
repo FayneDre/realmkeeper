@@ -307,11 +307,17 @@ impl Instance {
         }
     }
 
-    /// Clean shutdown (`mysqladmin shutdown`), then waits until the port is free.
+    /// Clean shutdown (`mysqladmin shutdown`), then waits until the server
+    /// is gone: the port is free *and* the shutdown has finished. mysqld
+    /// closes its port before it flushes InnoDB and exits, so a free port
+    /// alone would let a cold copy (snapshot, duplicate) read files still
+    /// being written. The end is its log's "Shutdown complete" line, or its
+    /// pid file removed (when the log cannot be read).
     pub async fn stop(&self) -> Result<(), DbError> {
         if !self.ping().await {
             return Ok(());
         }
+        let log_start = std::fs::metadata(self.log_file()).map_or(0, |m| m.len());
         self.tool(
             "mysqladmin",
             &self.binaries.mysqladmin,
@@ -320,7 +326,10 @@ impl Instance {
         )
         .await?;
         let started = Instant::now();
-        while self.ping().await || !port_is_free(self.settings.port) {
+        while self.ping().await
+            || !port_is_free(self.settings.port)
+            || !self.shutdown_finished(log_start)
+        {
             if started.elapsed() > self.stop_timeout {
                 return Err(DbError::StopTimeout {
                     seconds: self.stop_timeout.as_secs(),
@@ -675,6 +684,27 @@ impl Instance {
                 stderr: String::from_utf8_lossy(&output.stderr).trim().to_owned(),
             })
         }
+    }
+
+    /// True once mysqld has finished shutting down: "Shutdown complete" in
+    /// the log written since `log_start`, or no pid file left in the data
+    /// directory (mysqld removes it last).
+    fn shutdown_finished(&self, log_start: u64) -> bool {
+        use std::io::{Read, Seek, SeekFrom};
+        let logged = std::fs::File::open(self.log_file()).is_ok_and(|mut file| {
+            let mut tail = Vec::new();
+            file.seek(SeekFrom::Start(log_start)).is_ok()
+                && file.read_to_end(&mut tail).is_ok()
+                && String::from_utf8_lossy(&tail)
+                    .to_lowercase()
+                    .contains("shutdown complete")
+        });
+        logged
+            || !std::fs::read_dir(self.datadir()).is_ok_and(|entries| {
+                entries
+                    .flatten()
+                    .any(|e| e.path().extension().is_some_and(|x| x == "pid"))
+            })
     }
 
     /// Last `lines` lines of the error log, for actionable error messages.
