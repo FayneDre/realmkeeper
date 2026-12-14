@@ -55,7 +55,7 @@ tauri-plugin-opener = "2"
 tauri-plugin-single-instance = "2"
 tauri-plugin-updater = "2.14"
 tauri-plugin-window-state = "2.5"
-windows-sys = "0.61"
+windows-sys = "0.101"
 # COM interfaces of the Windows firewall and network list (rk-winfw, ADR 0034).
 windows = "0.62"
 # logind's sleep announcements on Linux (ADR 0035); already in Tauri's tree.
